@@ -749,7 +749,7 @@ wakeup_again:
    // oal_spin_lock_irq_save(&pst_wlan_pm->pst_sdio->st_irq_lock, &flags);
 
     ret = oal_sdio_wakeup_dev(pst_wlan_pm->pst_sdio);
-    OAL_IO_PRINT("wifi wakeup cmd send,wakelock cnt %lu\n",pst_wlan_pm->pst_sdio->st_sdio_wakelock.lock_count);
+//    OAL_IO_PRINT("wifi wakeup cmd send,wakelock cnt %lu\n",pst_wlan_pm->pst_sdio->st_sdio_wakelock.lock_count);
 
     if(OAL_SUCC != ret)
     {
@@ -1171,7 +1171,7 @@ void wlan_pm_sleep_work(oal_work_stru *pst_worker)
        pst_wlan_pm->ul_wlan_dev_state = HOST_ALLOW_TO_SLEEP;
 
        l_ret = oal_sdio_sleep_dev(pst_wlan_pm->pst_sdio);
-       OAL_IO_PRINT("wifi sleep cmd send ,wakelock cnt %lu\n",pst_wlan_pm->pst_sdio->st_sdio_wakelock.lock_count);
+//       OAL_IO_PRINT("wifi sleep cmd send ,wakelock cnt %lu\n",pst_wlan_pm->pst_sdio->st_sdio_wakelock.lock_count);
        if(OAL_SUCC!=l_ret)
        {
             for(uc_retry = 0;uc_retry<WLAN_SDIO_MSG_RETRY_NUM;uc_retry++)
@@ -1439,7 +1439,7 @@ void wlan_pm_deepsleep_delay_timeout_02(struct wlan_pm_s *pm_data)
 {
     oal_wake_unlock(&pm_data->st_deepsleep_wakelock);
 
-    OAL_IO_PRINT("wlan_pm_deepsleep_delay_timeout release wakelock....%lu", pm_data->st_deepsleep_wakelock.lock_count);
+//    OAL_IO_PRINT("wlan_pm_deepsleep_delay_timeout release wakelock....%lu", pm_data->st_deepsleep_wakelock.lock_count);
 }
 
 
