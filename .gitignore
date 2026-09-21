@@ -115,7 +115,8 @@ all.config
 
 # Kdevelop4
 *.kdev4
-KernelSU/
-drivers/kernelsu
 out/
+
+toolchain/
+out_images/
 

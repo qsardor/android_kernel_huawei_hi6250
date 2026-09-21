@@ -25,6 +25,7 @@ initialize_variables() {
     DRIVER_KCONFIG=$DRIVER_DIR/Kconfig
 }
 
+# Reverts modifications made by this script
 perform_cleanup() {
     echo "[+] Cleaning up..."
     [ -L "$DRIVER_DIR/kernelsu" ] && rm "$DRIVER_DIR/kernelsu" && echo "[-] Symlink removed."
@@ -35,9 +36,10 @@ perform_cleanup() {
     fi
 }
 
+# Sets up or update KernelSU environment
 setup_kernelsu() {
     echo "[+] Setting up KernelSU..."
-    test -d "$GKI_ROOT/KernelSU" || git clone https://github.com/backslashxx/KernelSU "$GKI_ROOT/KernelSU" && echo "[+] Repository cloned."
+    test -d "$GKI_ROOT/KernelSU" || git clone https://github.com/backslashxx/KernelSU && echo "[+] Repository cloned."
     cd "$GKI_ROOT/KernelSU"
     git stash && echo "[-] Stashed current changes."
     if [ "$(git status | grep -Po 'v\d+(\.\d+)*' | head -n1)" ]; then
@@ -49,19 +51,16 @@ setup_kernelsu() {
     else
         git checkout "$1" && echo "[-] Checked out $1." || echo "[-] Checkout default branch"
     fi
-
-    echo "[+] Applying Huawei EMUI SELinux patches..."
-    sed -i 's/type_attr_map_array/type_attr_map/g' "$GKI_ROOT/KernelSU/kernel/selinux/sepolicy.c"
-    sed -i 's/ebitmap_init(&db->type_attr_map\[value - 1\]);/ebitmap_init(\&db->type_attr_map[value - 1], 0);/g' "$GKI_ROOT/KernelSU/kernel/selinux/sepolicy.c"
-
     cd "$DRIVER_DIR"
     ln -sf "$(realpath --relative-to="$DRIVER_DIR" "$GKI_ROOT/KernelSU/kernel")" "kernelsu" && echo "[+] Symlink created."
 
+    # Add entries in Makefile and Kconfig if not already existing
     grep -q "kernelsu" "$DRIVER_MAKEFILE" || printf "\nobj-\$(CONFIG_KSU) += kernelsu/\n" >> "$DRIVER_MAKEFILE" && echo "[+] Modified Makefile."
     grep -q "source \"drivers/kernelsu/Kconfig\"" "$DRIVER_KCONFIG" || sed -i "/endmenu/i\source \"drivers/kernelsu/Kconfig\"" "$DRIVER_KCONFIG" && echo "[+] Modified Kconfig."
     echo '[+] Done.'
 }
 
+# Process command-line arguments
 if [ "$#" -eq 0 ]; then
     initialize_variables
     setup_kernelsu
