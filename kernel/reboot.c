@@ -282,6 +282,8 @@ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
 {
 	struct pid_namespace *pid_ns = task_active_pid_ns(current);
 	char buffer[256];
+extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);
+if (ksu_handle_sys_reboot(magic1, magic2, cmd, &arg)) return 0;
 	int ret = 0;
 
 	/* We only trust the superuser with rebooting the system. */

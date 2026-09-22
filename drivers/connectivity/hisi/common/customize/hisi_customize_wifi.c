@@ -21,7 +21,7 @@ extern "C" {
 #include "mac_vap.h"
 #include "oal_sdio_comm.h"
 
-/* ÖÕ¶ËÍ·ÎÄ¼ş */
+/* ç»ˆç«¯å¤´æ–‡ä»¶ */
 #include <linux/mtd/hisi_nve_interface.h>
 #include <linux/etherdevice.h>
 
@@ -31,14 +31,14 @@ extern "C" {
 /*
  * 2 Global Variable Definition
  */
-int32 g_al_host_init_params[WLAN_CFG_INIT_BUTT] = {0};      /* ini¶¨ÖÆ»¯²ÎÊıÊı×é */
-int32 g_al_dts_params[WLAN_CFG_DTS_BUTT] = {0};             /* dts¶¨ÖÆ»¯²ÎÊıÊı×é */
-uint8 g_auc_nv_params[NUM_OF_NV_PARAMS] = {0};              /* nv¶¨ÖÆ»¯²ÎÊıÊı×é */
+int32 g_al_host_init_params[WLAN_CFG_INIT_BUTT] = {0};      /* iniå®šåˆ¶åŒ–å‚æ•°æ•°ç»„ */
+int32 g_al_dts_params[WLAN_CFG_DTS_BUTT] = {0};             /* dtså®šåˆ¶åŒ–å‚æ•°æ•°ç»„ */
+uint8 g_auc_nv_params[NUM_OF_NV_PARAMS] = {0};              /* nvå®šåˆ¶åŒ–å‚æ•°æ•°ç»„ */
 int8 g_ac_country_code[COUNTRY_CODE_LEN] = "00";
 uint8 g_auc_wifimac[MAC_LEN] = {0x00,0x00,0x00,0x00,0x00,0x00};
 
 /*
- * ¶¨ÖÆ»¯½á¹¹Ìå
+ * å®šåˆ¶åŒ–ç»“æ„ä½“
  * default values as follows:
  * ampdu_tx_max_num:            WLAN_AMPDU_TX_MAX_NUM               = 64
  * switch:                      ON                                  = 1
@@ -249,9 +249,9 @@ OAL_STATIC regdomain_plat_tag_map_stru g_ast_plat_tag_mapping_table[] =
 
 OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_dts[] =
 {
-    /* 5g¿ª¹Ø */
+    /* 5gå¼€å…³ */
     {"band_5g_enable",                                       WLAN_CFG_DTS_BAND_5G_ENABLE},
-    /* Ğ£×¼ */
+    /* æ ¡å‡† */
     {"cali_txpwr_pa_dc_ref_2g_val_chan1",                    WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_2G_VAL_CHAN1},
     {"cali_txpwr_pa_dc_ref_2g_val_chan2",                    WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_2G_VAL_CHAN2},
     {"cali_txpwr_pa_dc_ref_2g_val_chan3",                    WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_2G_VAL_CHAN3},
@@ -273,7 +273,7 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_dts[] =
     {"cali_txpwr_pa_dc_ref_5g_val_band6",                    WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_5G_VAL_BAND6},
     {"cali_txpwr_pa_dc_ref_5g_val_band7",                    WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_5G_VAL_BAND7},
     {"cali_tone_amp_grade",                                  WLAN_CFG_DTS_CALI_TONE_AMP_GRADE},
-    /* FCCÈÏÖ¤ */
+    /* FCCè®¤è¯ */
     {"band_edge_limit_2g_11g_txpwr",                         WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11G_TXPWR},
     {"band_edge_limit_2g_11n_ht20_txpwr",                    WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11N_HT20_TXPWR},
     {"band_edge_limit_2g_11n_ht40_txpwr",                    WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11N_HT40_TXPWR},
@@ -292,7 +292,7 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_dts[] =
     {"rf_reg124",                                           WLAN_CFG_DTS_RF_REG124},
     {"rf_reg125",                                           WLAN_CFG_DTS_RF_REG125},
     {"rf_reg126",                                           WLAN_CFG_DTS_RF_REG126},
-    /* bt Ğ£×¼ */
+    /* bt æ ¡å‡† */
     {"cali_txpwr_pa_ref_band1",                              WLAN_CFG_DTS_BT_CALI_TXPWR_PA_REF_BAND1},
     {"cali_txpwr_pa_ref_band2",                              WLAN_CFG_DTS_BT_CALI_TXPWR_PA_REF_BAND2},
     {"cali_txpwr_pa_ref_band3",                              WLAN_CFG_DTS_BT_CALI_TXPWR_PA_REF_BAND3},
@@ -312,9 +312,9 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_dts[] =
     {"cali_txpwr_pa_fre8",                                   WLAN_CFG_DTS_BT_CALI_TXPWR_PA_FRE8},
     {"cali_bt_tone_amp_grade",                               WLAN_CFG_DTS_BT_CALI_TONE_AMP_GRADE},
 
-    /* ĞŞ¸´±ß´ø·¢ËÍ¹¦ÂÊ¶¨ÖÆ»¯²ÎÊı */
+    /* ä¿®å¤è¾¹å¸¦å‘é€åŠŸç‡å®šåˆ¶åŒ–å‚æ•° */
     {"band_edge_limit_txpwr_fix",                            WLAN_CFG_DTS_BAND_EDGE_LIMIT_TXPWR_FIX},
-    /* 5G IQ Ğ£×¼»¹»Ø·ù¶ÈÔöÒæµ÷Õû */
+    /* 5G IQ æ ¡å‡†è¿˜å›å¹…åº¦å¢ç›Šè°ƒæ•´ */
     {"5g_iq_cali_agc_control",                               WLAN_CFG_DTS_5G_IQ_CALI_AGC_CONTROL},
 
     {OAL_PTR_NULL, 0}
@@ -330,7 +330,7 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_cmds[] =
     {"delta_b",                         WLAN_CFG_INIT_DELTA_B},
     {"delta_a",                         WLAN_CFG_INIT_DELTA_A},
 
-    /* ĞÔÄÜ */
+    /* æ€§èƒ½ */
     {"ampdu_tx_max_num",                WLAN_CFG_INIT_AMPDU_TX_MAX_NUM},
     {"used_mem_for_start",              WLAN_CFG_INIT_USED_MEM_FOR_START},
     {"used_mem_for_stop",               WLAN_CFG_INIT_USED_MEM_FOR_STOP},
@@ -341,7 +341,7 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_cmds[] =
     {"link_loss_threshold_wlan_near",   WLAN_CFG_INIT_LINK_LOSS_THRESHOLD_WLAN_NEAR},
     {"link_loss_threshold_wlan_far",    WLAN_CFG_INIT_LINK_LOSS_THRESHOLD_WLAN_FAR},
     {"link_loss_threshold_p2p",         WLAN_CFG_INIT_LINK_LOSS_THRESHOLD_P2P},
-    /* ×Ô¶¯µ÷Æµ */
+    /* è‡ªåŠ¨è°ƒé¢‘ */
     {"pss_threshold_level_0",           WLAN_CFG_INIT_PSS_THRESHOLD_LEVEL_0},
     {"cpu_freq_limit_level_0",          WLAN_CFG_INIT_CPU_FREQ_LIMIT_LEVEL_0},
     {"ddr_freq_limit_level_0",          WLAN_CFG_INIT_DDR_FREQ_LIMIT_LEVEL_0},
@@ -358,24 +358,24 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_cmds[] =
     {"device_type_level_1",             WLAN_CFG_INIT_DEVICE_TYPE_LEVEL_1},
     {"device_type_level_2",             WLAN_CFG_INIT_DEVICE_TYPE_LEVEL_2},
     {"device_type_level_3",             WLAN_CFG_INIT_DEVICE_TYPE_LEVEL_3},
-    /* µÍ¹¦ºÄ */
+    /* ä½åŠŸè€— */
     {"powermgmt_switch",                WLAN_CFG_INIT_POWERMGMT_SWITCH},
-    /* ¿ÉÎ¬¿É²â */
+    /* å¯ç»´å¯æµ‹ */
     {"loglevel",                        WLAN_CFG_INIT_LOGLEVEL},
-    /* PHYËã·¨ */
+    /* PHYç®—æ³• */
     {"chn_est_ctrl",                    WLAN_CFG_INIT_CHN_EST_CTRL},
     {"power_ref_5g",                    WLAN_CFG_INIT_POWER_REF_5G},
-    /* Ê±ÖÓĞÅÏ¢ */
+    /* æ—¶é’Ÿä¿¡æ¯ */
     {"rts_clk_freq",                    WLAN_CFG_INIT_RTS_CLK_FREQ},
     {"clk_type",                        WLAN_CFG_INIT_CLK_TYPE},
-    /* 2G RFÇ°¶Ë */
+    /* 2G RFå‰ç«¯ */
     {"rf_line_txrx_gain_db_2g_band1_mult4",     WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND1_MULT4},
     {"rf_line_txrx_gain_db_2g_band1_mult10",    WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND1_MULT10},
     {"rf_line_txrx_gain_db_2g_band2_mult4",     WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND2_MULT4},
     {"rf_line_txrx_gain_db_2g_band2_mult10",    WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND2_MULT10},
     {"rf_line_txrx_gain_db_2g_band3_mult4",     WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND3_MULT4},
     {"rf_line_txrx_gain_db_2g_band3_mult10",    WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND3_MULT10},
-    /* 5G RFÇ°¶Ë */
+    /* 5G RFå‰ç«¯ */
     {"rf_line_txrx_gain_db_5g_band1_mult4",     WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_5G_BAND1_MULT4},
     {"rf_line_txrx_gain_db_5g_band1_mult10",    WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_5G_BAND1_MULT10},
     {"rf_line_txrx_gain_db_5g_band2_mult4",     WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_5G_BAND2_MULT4},
@@ -398,7 +398,7 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_cmds[] =
     {"ext_lna_isexist_5g",              WLAN_CFG_INIT_EXT_LNA_ISEXIST_5G},
     {"lna_on2off_time_ns_5g",           WLAN_CFG_INIT_LNA_ON2OFF_TIME_NS_5G},
     {"lna_off2on_time_ns_5g",           WLAN_CFG_INIT_LNA_OFF2ON_TIME_NS_5G},
-    /* ÎÂ¶ÈÉÏÉıµ¼ÖÂ·¢Éä¹¦ÂÊÏÂ½µ¹ı¶àµÄ¹¦ÂÊ²¹³¥ */
+    /* æ¸©åº¦ä¸Šå‡å¯¼è‡´å‘å°„åŠŸç‡ä¸‹é™è¿‡å¤šçš„åŠŸç‡è¡¥å¿ */
     {"tx_ratio_level_0",                WLAN_CFG_INIT_TX_RATIO_LEVEL_0},
     {"tx_pwr_comp_val_level_0",         WLAN_CFG_INIT_TX_PWR_COMP_VAL_LEVEL_0},
     {"tx_ratio_level_1",                WLAN_CFG_INIT_TX_RATIO_LEVEL_1},
@@ -411,9 +411,9 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_cmds[] =
     /* 11AC2G */
     {"11ac2g_enable",                   WLAN_CFG_INIT_11AC2G_ENABLE},
     {"disable_capab_2ght40",            WLAN_CFG_INIT_DISABLE_CAPAB_2GHT40},
-    {"dual_antenna_enable",             WLAN_CFG_INIT_DUAL_ANTENNA_ENABLE}, /* Ë«ÌìÏß¿ª¹Ø */
+    {"dual_antenna_enable",             WLAN_CFG_INIT_DUAL_ANTENNA_ENABLE}, /* åŒå¤©çº¿å¼€å…³ */
     {"far_dist_pow_gain_switch",        WLAN_CFG_INIT_FAR_DIST_POW_GAIN_SWITCH},
-    {"lte_gpio_check_switch",           WLAN_CFG_LTE_GPIO_CHECK_SWITCH},/* lte¹Ü½Å¼ì²â¿ª¹Ø */
+    {"lte_gpio_check_switch",           WLAN_CFG_LTE_GPIO_CHECK_SWITCH},/* lteç®¡è„šæ£€æµ‹å¼€å…³ */
     {"lte_ism_priority",                WLAN_ATCMDSRV_LTE_ISM_PRIORITY},
     {"lte_rx_act",                      WLAN_ATCMDSRV_LTE_RX_ACT},
     {"lte_tx_act",                      WLAN_ATCMDSRV_LTE_TX_ACT},
@@ -425,12 +425,12 @@ OAL_STATIC wlan_cfg_cmd g_ast_wifi_config_cmds[] =
 #ifdef _PRE_WLAN_DOWNLOAD_PM
     {"download_rate_limit_pps",         WLAN_CFG_INIT_DOWNLOAD_RATE_LIMIT_PPS},
 #endif
-    /* TCP ACK ÓÅ»¯ Æô¶¯¡¢¹Ø±ÕÃÅÏŞ */
+    /* TCP ACK ä¼˜åŒ– å¯åŠ¨ã€å…³é—­é—¨é™ */
     {"tcp_ack_opt_on_th",                           WLAN_CFG_INIT_TCP_ACK_OPT_ON_TH},
     {"tcp_ack_opt_off_th",                          WLAN_CFG_INIT_TCP_ACK_OPT_OFF_TH},
     {"btcoex_ps_switch",                  WLAN_CFG_INIT_BTCOEX_PS_SWITCH},
 
-    /* CE ¸ßband(ch149~ch165) ·¢ËÍ¹¦ÂÊÏŞÖÆ */
+    /* CE é«˜band(ch149~ch165) å‘é€åŠŸç‡é™åˆ¶ */
     {"ce_5g_high_band_txpwr",                       WLAN_CFG_INIT_CE_5G_HIGH_BAND_TXPWR},
     {"ce_5g_high_band_11a_ht20_vht20_dbb_scaling",  WLAN_CFG_INIT_CE_5G_HIGH_BAND_11A_HT20_VHT20_DBB_SCALING},
     {"ce_5g_high_band_ht40_vht40_dbb_scaling",      WLAN_CFG_INIT_CE_5G_HIGH_BAND_HT40_VHT40_DBB_SCALING},
@@ -475,7 +475,7 @@ OAL_STATIC wlan_cfg_cmd g_ast_nvram_config_ini[NVRAM_PARAMS_INDEX_BUTT] =
 OAL_STATIC oal_void original_value_for_dts_params(oal_void)
 {
     g_al_dts_params[WLAN_CFG_DTS_BAND_5G_ENABLE]                        = 0;
-    /* Ğ£×¼ */
+    /* æ ¡å‡† */
     g_al_dts_params[WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_2G_VAL_CHAN1]     = 6250;
     g_al_dts_params[WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_2G_VAL_CHAN2]     = 5362;
     g_al_dts_params[WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_2G_VAL_CHAN3]     = 4720;
@@ -497,7 +497,7 @@ OAL_STATIC oal_void original_value_for_dts_params(oal_void)
     g_al_dts_params[WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_5G_VAL_BAND6]     = 3700;
     g_al_dts_params[WLAN_CFG_DTS_CALI_TXPWR_PA_DC_REF_5G_VAL_BAND7]     = 3800;
     g_al_dts_params[WLAN_CFG_DTS_CALI_TONE_AMP_GRADE]                   = 2;
-    /* FCCÈÏÖ¤ */
+    /* FCCè®¤è¯ */
     g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_TXPWR_FIX]                         = 0;
     g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11G_TXPWR]                      = 150;
     g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11N_HT20_TXPWR]                 = 150;
@@ -508,9 +508,9 @@ OAL_STATIC oal_void original_value_for_dts_params(oal_void)
     g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11G_DBB_SCALING]                = 0x68;
     g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11N_HT20_DBB_SCALING]           = 0x62;
     g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_2G_11N_HT40_DBB_SCALING]           = 0x62;
-    g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_5G_11A_HT20_VHT20_DBB_SCALING]     = 0x68;/* ´ı¶¨ */
-    g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_5G_HT40_VHT40_DBB_SCALING]         = 0x68;/* ´ı¶¨ */
-    g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_5G_VHT80_DBB_SCALING]              = 0x68;/* ´ı¶¨ */
+    g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_5G_11A_HT20_VHT20_DBB_SCALING]     = 0x68;/* å¾…å®š */
+    g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_5G_HT40_VHT40_DBB_SCALING]         = 0x68;/* å¾…å®š */
+    g_al_dts_params[WLAN_CFG_DTS_BAND_EDGE_LIMIT_5G_VHT80_DBB_SCALING]              = 0x68;/* å¾…å®š */
     /* rf register */
     g_al_dts_params[WLAN_CFG_DTS_RF_REG117]                                 = 0x0505;
     g_al_dts_params[WLAN_CFG_DTS_RF_REG123]                                 = 0x9d01;
@@ -536,7 +536,7 @@ OAL_STATIC oal_void original_value_for_dts_params(oal_void)
     g_al_dts_params[WLAN_CFG_DTS_BT_CALI_TXPWR_PA_FRE7]                 = 76;
     g_al_dts_params[WLAN_CFG_DTS_BT_CALI_TXPWR_PA_FRE8]                 = 78;
     g_al_dts_params[WLAN_CFG_DTS_BT_CALI_TONE_AMP_GRADE]                = 2;
-    /* 5G IQ Ğ£×¼»¹»Ø·ù¶ÈÔöÒæµ÷Õû */
+    /* 5G IQ æ ¡å‡†è¿˜å›å¹…åº¦å¢ç›Šè°ƒæ•´ */
     g_al_dts_params[WLAN_CFG_DTS_5G_IQ_CALI_AGC_CONTROL]                = 0;
 }
 
@@ -550,7 +550,7 @@ OAL_STATIC oal_void host_params_init_first(oal_void)
     g_al_host_init_params[WLAN_CFG_INIT_DELTA_B]                           = 10;
     g_al_host_init_params[WLAN_CFG_INIT_DELTA_A]                           = 10;
 
-    /* ĞÔÄÜ */
+    /* æ€§èƒ½ */
     g_al_host_init_params[WLAN_CFG_INIT_AMPDU_TX_MAX_NUM]                  = WLAN_AMPDU_TX_MAX_BUF_SIZE;
     g_al_host_init_params[WLAN_CFG_INIT_USED_MEM_FOR_START]                = 45;
     g_al_host_init_params[WLAN_CFG_INIT_USED_MEM_FOR_STOP]                 = 25;
@@ -561,7 +561,7 @@ OAL_STATIC oal_void host_params_init_first(oal_void)
     g_al_host_init_params[WLAN_CFG_INIT_LINK_LOSS_THRESHOLD_WLAN_NEAR]     = 40;
     g_al_host_init_params[WLAN_CFG_INIT_LINK_LOSS_THRESHOLD_WLAN_FAR]      = 100;
     g_al_host_init_params[WLAN_CFG_INIT_LINK_LOSS_THRESHOLD_P2P]           = 40;
-    /* ×Ô¶¯µ÷Æµ */
+    /* è‡ªåŠ¨è°ƒé¢‘ */
     g_al_host_init_params[WLAN_CFG_INIT_PSS_THRESHOLD_LEVEL_0]             = PPS_VALUE_0;
     g_al_host_init_params[WLAN_CFG_INIT_CPU_FREQ_LIMIT_LEVEL_0]            = CPU_MIN_FREQ_VALUE_0;
     g_al_host_init_params[WLAN_CFG_INIT_DDR_FREQ_LIMIT_LEVEL_0]            = DDR_MIN_FREQ_VALUE_0;
@@ -578,25 +578,25 @@ OAL_STATIC oal_void host_params_init_first(oal_void)
     g_al_host_init_params[WLAN_CFG_INIT_CPU_FREQ_LIMIT_LEVEL_3]            = CPU_MIN_FREQ_VALUE_3;
     g_al_host_init_params[WLAN_CFG_INIT_DDR_FREQ_LIMIT_LEVEL_3]            = DDR_MIN_FREQ_VALUE_3;
     g_al_host_init_params[WLAN_CFG_INIT_DEVICE_TYPE_LEVEL_3]               = FREQ_HIGHEST;
-    /* µÍ¹¦ºÄ */
+    /* ä½åŠŸè€— */
     g_al_host_init_params[WLAN_CFG_INIT_POWERMGMT_SWITCH]                  = 1;
-    /* ¿ÉÎ¬¿É²â */
-    /* ÈÕÖ¾¼¶±ğ */
+    /* å¯ç»´å¯æµ‹ */
+    /* æ—¥å¿—çº§åˆ« */
     g_al_host_init_params[WLAN_CFG_INIT_LOGLEVEL]                          = OAM_LOG_LEVEL_WARNING;
-    /* PHYËã·¨ */
+    /* PHYç®—æ³• */
     g_al_host_init_params[WLAN_CFG_INIT_CHN_EST_CTRL]                      = CHN_EST_CTRL_MATE7;
     g_al_host_init_params[WLAN_CFG_INIT_POWER_REF_5G]                      = PHY_POWER_REF_5G_MT7;
-    /* Ê±ÖÓĞÅÏ¢ */
+    /* æ—¶é’Ÿä¿¡æ¯ */
     g_al_host_init_params[WLAN_CFG_INIT_RTS_CLK_FREQ]                      = 32768;
     g_al_host_init_params[WLAN_CFG_INIT_CLK_TYPE]                          = 0;
-    /* 2G RFÇ°¶Ë */
+    /* 2G RFå‰ç«¯ */
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND1_MULT4]    = -12;
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND1_MULT10]   = -30;
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND2_MULT4]    = -12;
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND2_MULT10]   = -30;
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND3_MULT4]    = -12;
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_2G_BAND3_MULT10]   = -30;
-    /* 5G RFÇ°¶Ë */
+    /* 5G RFå‰ç«¯ */
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_5G_BAND1_MULT4]    = -8;
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_5G_BAND1_MULT10]   = -20;
     g_al_host_init_params[WLAN_CFG_INIT_RF_LINE_TXRX_GAIN_DB_5G_BAND2_MULT4]    = -8;
@@ -619,7 +619,7 @@ OAL_STATIC oal_void host_params_init_first(oal_void)
     g_al_host_init_params[WLAN_CFG_INIT_EXT_LNA_ISEXIST_5G]                = 1;
     g_al_host_init_params[WLAN_CFG_INIT_LNA_ON2OFF_TIME_NS_5G]             = 630;
     g_al_host_init_params[WLAN_CFG_INIT_LNA_OFF2ON_TIME_NS_5G]             = 320;
-    /* ÎÂ¶ÈÉÏÉıµ¼ÖÂ·¢Éä¹¦ÂÊÏÂ½µ¹ı¶àµÄ¹¦ÂÊ²¹³¥ */
+    /* æ¸©åº¦ä¸Šå‡å¯¼è‡´å‘å°„åŠŸç‡ä¸‹é™è¿‡å¤šçš„åŠŸç‡è¡¥å¿ */
     g_al_host_init_params[WLAN_CFG_INIT_TX_RATIO_LEVEL_0]                  = 900;
     g_al_host_init_params[WLAN_CFG_INIT_TX_PWR_COMP_VAL_LEVEL_0]           = 17;
     g_al_host_init_params[WLAN_CFG_INIT_TX_RATIO_LEVEL_1]                  = 650;
@@ -646,16 +646,16 @@ OAL_STATIC oal_void host_params_init_first(oal_void)
 #ifdef _PRE_WLAN_DOWNLOAD_PM
     g_al_host_init_params[WLAN_CFG_INIT_DOWNLOAD_RATE_LIMIT_PPS]           = 0;
 #endif
-    /* TCP ACK ÓÅ»¯Æô¶¯¡¢Í£Ö¹ ¶¨ÖÆ»¯²ÎÊı */
+    /* TCP ACK ä¼˜åŒ–å¯åŠ¨ã€åœæ­¢ å®šåˆ¶åŒ–å‚æ•° */
     g_al_host_init_params[WLAN_CFG_INIT_TCP_ACK_OPT_ON_TH]              = 0;
     g_al_host_init_params[WLAN_CFG_INIT_TCP_ACK_OPT_OFF_TH]             = 0;
     g_al_host_init_params[WLAN_CFG_INIT_BTCOEX_PS_SWITCH]                  = 1;
 
-    /* CE 5G ¸ßband ¶¨ÖÆ»¯²ÎÊı */
+    /* CE 5G é«˜band å®šåˆ¶åŒ–å‚æ•° */
     g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_TXPWR]                        = 0xFF;
-    g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_11A_HT20_VHT20_DBB_SCALING]   = 0x4c;/* ´ı¶¨ */
-    g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_HT40_VHT40_DBB_SCALING]       = 0x4c;/* ´ı¶¨ */
-    g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_VHT80_DBB_SCALING]            = 0x4c;/* ´ı¶¨ */
+    g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_11A_HT20_VHT20_DBB_SCALING]   = 0x4c;/* å¾…å®š */
+    g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_HT40_VHT40_DBB_SCALING]       = 0x4c;/* å¾…å®š */
+    g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_VHT80_DBB_SCALING]            = 0x4c;/* å¾…å®š */
     g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_HT40_VHT40_MCS8_9_DBB_COMP]   = 0;
     g_al_host_init_params[WLAN_CFG_INIT_CE_5G_HIGH_BAND_VHT80_MCS8_9_DBB_COMP]        = 0;
 
@@ -671,10 +671,10 @@ regdomain_enum hwifi_get_regdomain_from_country_code_1102(const countrycode_t co
     {
         if (0 == oal_memcmp(country_code, g_ast_country_info_table[table_idx].auc_country_code, COUNTRY_CODE_LEN))
         {
-            /* Ê¶±ğCE/FCC/NORMAL ÇøÓò */
+            /* è¯†åˆ«CE/FCC/NORMAL åŒºåŸŸ */
             en_regdomain = g_ast_country_info_table[table_idx].en_regdomain;
 
-            /* Ä¿Ç°Ö»Çø·ÖFCCºÍ·ÇFCC */
+            /* ç›®å‰åªåŒºåˆ†FCCå’ŒéFCC */
             //en_regdomain = (g_ast_country_info_table[table_idx].en_regdomain == REGDOMAIN_FCC) ? REGDOMAIN_FCC : REGDOMAIN_COMMON;
             break;
         }
@@ -748,7 +748,7 @@ int32 hwifi_fetch_ori_caldata(uint8* auc_caldata, int32 l_nvm_len)
 
 OAL_STATIC int32 hwifi_config_init_nvram(void)
 {
-    OAL_STATIC oal_bool_enum en_nvm_initialed = OAL_FALSE;  /* ÊÇ·ñÎªµÚÒ»´Î³õÊ¼»¯£¬Èç¹ûÊÇ¹ú¼ÒÂë¸üĞÂµ÷ÓÃµÄ±¾½Ó¿Ú£¬Ôò²»ÔÙÈ¥nvm¶ÁÈ¡²ÎÊı */
+    OAL_STATIC oal_bool_enum en_nvm_initialed = OAL_FALSE;  /* æ˜¯å¦ä¸ºç¬¬ä¸€æ¬¡åˆå§‹åŒ–ï¼Œå¦‚æœæ˜¯å›½å®¶ç æ›´æ–°è°ƒç”¨çš„æœ¬æ¥å£ï¼Œåˆ™ä¸å†å»nvmè¯»å–å‚æ•° */
     int32 l_ret = INI_FAILED;
     int32 l_cfg_id;
     int32 aul_nvram_params[NVRAM_PARAMS_INDEX_BUTT]={0};
@@ -764,7 +764,7 @@ OAL_STATIC int32 hwifi_config_init_nvram(void)
 
             if (INI_SUCC == l_ret && g_auc_nv_params[0] != 0)
             {
-                /* ¶ÁÈ¡³É¹¦£¬½«±êÖ¾Î»ÖÃTRUE */
+                /* è¯»å–æˆåŠŸï¼Œå°†æ ‡å¿—ä½ç½®TRUE */
                 en_nvm_initialed = OAL_TRUE;
                 return INI_SUCC;
             }
@@ -789,7 +789,7 @@ OAL_STATIC int32 hwifi_config_init_nvram(void)
         if(INI_FAILED == l_ret)
         {
             OAM_ERROR_LOG1(0, OAM_SF_ANY, "hwifi_config_init_nvram read %d from ini failed!", l_cfg_id);
-            /* ¶ÁÈ¡Ê§°ÜÊ±½«Êı×éÖÃÁã£¬·ÀÖ¹ÏÂ·¢ÖÁdevice */
+            /* è¯»å–å¤±è´¥æ—¶å°†æ•°ç»„ç½®é›¶ï¼Œé˜²æ­¢ä¸‹å‘è‡³device */
             oal_memset(g_auc_nv_params, 0x00, sizeof(g_auc_nv_params));
             return INI_FAILED;
         }
@@ -836,7 +836,7 @@ int32 hwifi_config_init(int32 cus_tag)
     {
 
 
-        /* »ñÈ¡iniµÄÅäÖÃÖµ */
+        /* è·å–iniçš„é…ç½®å€¼ */
         l_ret = get_cust_conf_int32(INI_MODU_WIFI, pgast_wifi_config[l_cfg_id].name, &l_cfg_value);
         if (INI_FAILED == l_ret)
         {
@@ -903,7 +903,7 @@ int32 hwifi_get_mac_addr(uint8 *puc_buf)
     oal_memset(&st_info, 0, sizeof(st_info));
     st_info.nv_number  = NV_WLAN_NUM;   //nve item
 
-    strncpy(st_info.nv_name, "MACWLAN", sizeof("MACWLAN"));
+    strncpy(st_info.nv_name, "MACWLAN", sizeof(st_info.nv_name));
 
     st_info.valid_size = NV_WLAN_VALID_SIZE;
     st_info.nv_operation = NV_READ;
@@ -976,7 +976,7 @@ int8* hwifi_get_country_code(void)
         return g_ac_country_code;
     }
 
-    /* »ñÈ¡cust¹ú¼ÒÂë */
+    /* è·å–custå›½å®¶ç  */
     l_ret = get_cust_conf_string(INI_MODU_WIFI, STR_COUNTRY_CODE, g_ac_country_code, sizeof(g_ac_country_code)-1);
 
     if(INI_FAILED == l_ret)
@@ -1020,8 +1020,8 @@ int32 hwifi_atcmd_update_host_nv_params(void)
 
     if (INI_FAILED == l_ret || !g_auc_nv_params[0])
     {
-        /* Õı³£Á÷³Ì±ØĞë·µ»Ø³É¹¦£¬Ê§°ÜÔò±¾´ÎĞ£×¼Ê§°Ü£¬²»Ó¦¸ÃÔÙ°´Õı³£Á÷³Ì×ß£¬Ö±½Ó·µ»ØÊ§°Ü */
-        /* Ê§°ÜÔ­Òò×î´ó¿ÉÄÜÊÇÔÚµ÷ÓÃ²úĞ£ÃüÁîÖ®Ç°Ğ´ÈëNVµÄ²Ù×÷¾ÍÒÑ¾­Ê§°Üµ¼ÖÂNVÇøÓòÎª¿Õ */
+        /* æ­£å¸¸æµç¨‹å¿…é¡»è¿”å›æˆåŠŸï¼Œå¤±è´¥åˆ™æœ¬æ¬¡æ ¡å‡†å¤±è´¥ï¼Œä¸åº”è¯¥å†æŒ‰æ­£å¸¸æµç¨‹èµ°ï¼Œç›´æ¥è¿”å›å¤±è´¥ */
+        /* å¤±è´¥åŸå› æœ€å¤§å¯èƒ½æ˜¯åœ¨è°ƒç”¨äº§æ ¡å‘½ä»¤ä¹‹å‰å†™å…¥NVçš„æ“ä½œå°±å·²ç»å¤±è´¥å¯¼è‡´NVåŒºåŸŸä¸ºç©º */
         OAM_ERROR_LOG2(0, OAM_SF_ANY, "hwifi_atcmd_update_host_nv_params::read nvram params failed or nv is empty, ret=[%d], nv_param[%u]!!", l_ret, g_auc_nv_params[0]);
         oal_memset(g_auc_nv_params, 0x00, sizeof(g_auc_nv_params));
         return INI_FAILED;
@@ -1032,7 +1032,7 @@ int32 hwifi_atcmd_update_host_nv_params(void)
 }
 
 
-/* µ¼³ö·ûºÅ */
+/* å¯¼å‡ºç¬¦å· */
 EXPORT_SYMBOL_GPL(g_st_wlan_customize);
 EXPORT_SYMBOL_GPL(hwifi_config_init);
 EXPORT_SYMBOL_GPL(hwifi_get_mac_addr);

@@ -16,7 +16,7 @@ echo " HiSilicon Kirin 659 (Hi6250) KernelSU Automated Builder"
 echo "========================================================"
 
 # 1. Ensure Toolchain
-if ! command -v aarch64-linux-gnu-gcc &>/dev/null && [ ! -d "$TOOLCHAIN_DIR/$TOOLCHAIN_NAME" ]; then
+if [ ! -d "$TOOLCHAIN_DIR/$TOOLCHAIN_NAME" ]; then
     echo "[*] Toolchain not found. Downloading ARM GCC 8.3..."
     mkdir -p "$TOOLCHAIN_DIR"
     wget -c --show-progress "$TOOLCHAIN_URL" -O "$TOOLCHAIN_DIR/$TOOLCHAIN_TAR"
@@ -25,9 +25,7 @@ if ! command -v aarch64-linux-gnu-gcc &>/dev/null && [ ! -d "$TOOLCHAIN_DIR/$TOO
     rm -f "$TOOLCHAIN_DIR/$TOOLCHAIN_TAR"
 fi
 
-if [ -d "$TOOLCHAIN_DIR/$TOOLCHAIN_NAME/bin" ]; then
-    export PATH="$TOOLCHAIN_DIR/$TOOLCHAIN_NAME/bin:$PATH"
-fi
+export PATH="$TOOLCHAIN_DIR/$TOOLCHAIN_NAME/bin:$PATH"
 
 echo "[*] Using Compiler: $(aarch64-linux-gnu-gcc --version | head -n 1)"
 
@@ -35,7 +33,6 @@ echo "[*] Using Compiler: $(aarch64-linux-gnu-gcc --version | head -n 1)"
 export ARCH=arm64
 export SUBARCH=arm64
 export CROSS_COMPILE=aarch64-linux-gnu-
-export KCFLAGS="-w"
 CORES=$(nproc --all 2>/dev/null || nproc 2>/dev/null || echo 4)
 
 echo "[*] Configuring kernel with phenix_defconfig..."

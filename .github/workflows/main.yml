@@ -1,88 +1,49 @@
-name: Build & Release KernelSU
+name: Manual KSU Build
 
-on:
-  workflow_dispatch:
-  push:
-    tags:
-      - "v*"
+on: workflow_dispatch
 
 jobs:
   build:
-    permissions:
-      contents: write
+    permissions: write-all
     runs-on: ubuntu-22.04
     env:
       KERNEL_CMDLINE: "ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KCFLAGS=-w O=out"
-
     steps:
-      - name: Checkout Kernel Source
-        uses: actions/checkout@v4
+    - name: Checkout Kernel Source
+      uses: actions/checkout@v3
 
-      - name: Install Build Dependencies
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y bc bison build-essential curl flex git libelf-dev libssl-dev python3 xz-utils zip
+    - name: Install dependencies
+      run: |
+        sudo apt-get update -y
+        sudo apt install bc bison build-essential curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick jq lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libwxgtk3.0-gtk3-dev libxml2 libxml2-utils lunzip lzop pngcrush python-is-python3 python3 rr rsync schedtool simg2img squashfs-tools virtualenv xattr xmlstarlet xsltproc xz-utils zip zlib1g-dev -y
 
-      - name: Fetch ARM GCC 8.3 Toolchain
-        run: |
-          wget -q --show-progress "https://developer.arm.com/-/media/Files/downloads/gnu-a/8.3-2019.03/binrel/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz"
-          tar xf gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz
-          echo "$(pwd)/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu/bin" >> $GITHUB_PATH
+    - name: Get Toolchain
+      run: |
+        wget -q --show-progress "https://developer.arm.com/-/media/Files/downloads/gnu-a/8.3-2019.03/binrel/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz"
+        tar xf gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz
 
-      - name: Generate Build Timestamp
-        id: meta
-        run: |
-          echo "DATE=$(TZ=UTC-5 date +%Y%m%d_%H%M)" >> $GITHUB_OUTPUT
-          echo "TAG=${GITHUB_REF_NAME:-continuous-$(date +%Y%m%d)}" >> $GITHUB_OUTPUT
+    - name: Checkout & Patch KernelSU
+      run: |
+        chmod +x setup.sh
+        ./setup.sh
 
-      - name: Configure & Compile Kernel
-        run: |
-          export ARCH=arm64
-          export SUBARCH=arm64
-          make $KERNEL_CMDLINE phenix_defconfig
-          make $KERNEL_CMDLINE -j$(nproc --all)
+    - name: Set Date of Build
+      id: dob
+      run: |
+        echo "TIME=$(TZ=UTC-8 date +%d%m%y )" >> $GITHUB_OUTPUT
 
-      - name: Pack Boot Images (mkbootimg)
-        run: |
-          KIRIN_OFFSETS="--base 0x00478000 --kernel_offset 0x00008000 --ramdisk_offset 0x0ff88000 --second_offset 0x00e88000 --tags_offset 0x07988000 --header_version 0"
-          CMDLINE_COMMON="loglevel=4 coherent_pool=512K page_tracker=on slub_min_objects=12 unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 buildvariant=user"
-          
-          mkdir -p release_assets
-          tools/mkbootimg --kernel out/arch/arm64/boot/Image.gz \
-            $KIRIN_OFFSETS \
-            --cmdline "$CMDLINE_COMMON androidboot.selinux=permissive" \
-            --output release_assets/Phenix_KSU-permissive-${{ steps.meta.outputs.DATE }}.img
+    - name: Build Kernel
+      run: |
+        export PATH=$(pwd)/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu/bin:$PATH
+        export ARCH=arm64
+        export SUBARCH=arm64
+        make $KERNEL_CMDLINE phenix_defconfig
+        make $KERNEL_CMDLINE -j$(nproc --all)
+        tools/mkbootimg --kernel out/arch/arm64/boot/Image.gz --base 0x00478000 --cmdline "loglevel=4 coherent_pool=512K page_tracker=on slub_min_objects=12 unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 androidboot.selinux=enforcing buildvariant=user" --kernel_offset 0x00008000 --ramdisk_offset 0x0ff88000 --second_offset 0x00e88000 --tags_offset 0x07988000 --header_version 0 --output Phenix_KSU-enforcing-${{ steps.dob.outputs.TIME }}.img
+        tools/mkbootimg --kernel out/arch/arm64/boot/Image.gz --base 0x00478000 --cmdline "loglevel=4 coherent_pool=512K page_tracker=on slub_min_objects=12 unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 androidboot.selinux=permissive buildvariant=user" --kernel_offset 0x00008000 --ramdisk_offset 0x0ff88000 --second_offset 0x00e88000 --tags_offset 0x07988000 --header_version 0 --output Phenix_KSU-permissive-${{ steps.dob.outputs.TIME }}.img
 
-          tools/mkbootimg --kernel out/arch/arm64/boot/Image.gz \
-            $KIRIN_OFFSETS \
-            --cmdline "$CMDLINE_COMMON androidboot.selinux=enforcing" \
-            --output release_assets/Phenix_KSU-enforcing-${{ steps.meta.outputs.DATE }}.img
-
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: Phenix_KSU-${{ steps.meta.outputs.DATE }}
-          path: release_assets/*.img
-
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.TAG }}
-          name: KernelSU Release ${{ steps.meta.outputs.DATE }}
-          body: |
-            ### HiSilicon Kirin 659 (Hi6250) KernelSU v3.3.0 Release
-            * **Kernel Base:** Linux 4.9.337-Phenix
-            * **Compiler:** ARM GCC 8.3 (GNU Toolchain 8.3-2019.03)
-            * **KernelSU Driver:** v3.3.0+ (UAPI v4)
-            * **Supported Devices:** Huawei P20 Lite (Anne), Honor 9 Lite (Leland), Mate 10 Lite, Nova 2/2i/3e, and other Hi6250 platforms.
-            
-            #### Flashing Instructions:
-            ```bash
-            fastboot flash kernel Phenix_KSU-permissive-${{ steps.meta.outputs.DATE }}.img
-            fastboot reboot
-            ```
-            *Note: Flash strictly to the `kernel` partition on Kirin devices.*
-          files: release_assets/*.img
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Upload Kernel
+      uses: actions/upload-artifact@v4
+      with:
+        name: Phenix_KSU-kernel-${{ steps.dob.outputs.TIME }}
+        path: "Phenix_KSU-*.img"
