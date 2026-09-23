@@ -190,7 +190,9 @@ int rdr_bootcheck_thread_body(void *arg)
 
 	memset(path, 0, PATH_MAXLEN);
 
+	#ifdef CONFIG_HUAWEI_BFM
 	save_hwbootfailInfo_to_file();
+#endif
 
 	BB_PRINT_PN("============wait for fs ready start =============\n");
 	while (rdr_wait_partition("/data/lost+found", 1000) != 0)

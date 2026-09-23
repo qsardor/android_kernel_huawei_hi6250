@@ -1790,7 +1790,9 @@ SYSCALL_DEFINE2(umount, char __user *, name, int, flags)
 #ifdef CONFIG_HW_BFMR_HISI
 	if((0 == retval) && (0 == copy_from_user(bfmr_umount_name, name, BFMR_MOUNT_NAME_SIZE-1)))
 	{
+		#ifdef CONFIG_HUAWEI_BFM
 		bfmr_set_mount_state(bfmr_umount_name, false);
+#endif
 	}
 #endif
 
@@ -2951,7 +2953,9 @@ long do_mount(const char *dev_name, const char __user *dir_name,
 #ifdef CONFIG_HW_BFMR_HISI
 	if((0 == retval) && (0 == copy_from_user(bfmr_mount_name, dir_name, BFMR_MOUNT_NAME_SIZE-1)))
 	{
+		#ifdef CONFIG_HUAWEI_BFM
 		bfmr_set_mount_state(bfmr_mount_name, true);
+#endif
 	}
 #endif
 
