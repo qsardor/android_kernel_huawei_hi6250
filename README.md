@@ -105,6 +105,13 @@ If you ever need to restore stock firmware:
 
 ---
 
+## 📖 In-Depth Documentation
+
+For the full architectural deep dive, bootloop autopsy, and recovery runbook:
+* **[HiSilicon Kirin 659 Survival Guide & Runbook](./docs/KIRIN659_SURVIVAL_GUIDE.md)**: Exhaustive breakdown of Huawei's dual-kernel partition layout, PMIC watchdog traps, and SELinux `pmalloc` memory quirks.
+
+---
+
 ## 👤 Credits & Engineering
 
 **Architected and engineered by Q.S@RDOR & Antigravity.**
