@@ -74,6 +74,13 @@ Install the verified matching manager application:
 * **Status:** `Working` (Checkmark)
 * **Mode:** `BUILT-IN (LEGACY)`
 
+### 💡 Treble GSI Superuser Compatibility Note
+Phhusson-based Treble GSIs (Iceows, AndyCGYan, Lineage GSI) only place `su` at `/system/xbin/su` (PHH Superuser), while KernelSU's `sucompat` layer strictly hooks `/system/bin/su`. To enable KernelSU root for all third-party apps:
+```bash
+adb shell "su -c 'mount -o remount,rw / && ln -sf /system/bin/sh /system/bin/su'"
+```
+*(See [Section 6 of the Survival Guide](./docs/KIRIN659_SURVIVAL_GUIDE.md#6-gsi-treble-superuser-routing--app-root-compatibility) for technical breakdown).*
+
 ---
 
 ## ⚡ Quick Start: 1-Click Reproducible Build

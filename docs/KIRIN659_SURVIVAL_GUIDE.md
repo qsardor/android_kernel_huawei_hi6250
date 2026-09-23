@@ -139,3 +139,84 @@ When opening the **KernelSU-Next Manager** application, you may encounter this c
    fastboot flash kernel out_images/Phenix_KSU-permissive-220926.img
    fastboot reboot
    ```
+
+---
+
+## 6. GSI Treble Superuser Routing & App Root Compatibility
+
+### The Missing `/system/bin/su` Trap in Treble GSIs
+On Phhusson-derived generic system images (e.g. Iceows, AndyCGYan, Lineage GSI), the default built-in superuser is **Phh Superuser** located exclusively at `/system/xbin/su` (`me.phh.superuser` / `phhsu_daemon`). **`/system/bin/su` does not exist on a fresh flash.**
+
+KernelSU's in-kernel hook engine (`drivers/kernelsu/feature/sucompat.c`) micro-optimizes syscall interception using 64-bit word matching against the exact path:
+```c
+#define SU_PATH "/system/bin/su"
+// Word 0: "/system/" | Word 1: "bin/su\0"
+```
+Because `sucompat.c` strictly checks for `SU_PATH`, **it never intercepts `/system/xbin/su`**.
+
+### The Failure Chain for User Apps:
+1. An app (e.g. Lucky Patcher) queries the shell environment or searches `$PATH` (`/sbin:...:/system/bin:/system/xbin`).
+2. Because `/system/bin/su` is absent, the system finds `/system/xbin/su`.
+3. Executing `/system/xbin/su` invokes `phhsu_daemon`. Because the app is not approved in Phh Superuser, it fails with:
+   ```text
+   Cannot execute -c: Permission denied
+   ```
+4. KernelSU's `sucompat` is completely bypassed.
+
+### The Treble GSI Fix:
+Remount the root filesystem read-write and symlink `/system/bin/sh` to `/system/bin/su`:
+```bash
+adb shell "su -c 'mount -o remount,rw / && ln -sf /system/bin/sh /system/bin/su'"
+```
+Once `/system/bin/su` exists:
+1. Apps find `/system/bin/su` first in `$PATH`.
+2. KernelSU's `sucompat` intercepts `execve`, matches `SU_PATH`, and executes `escape_with_root_profile()`.
+3. The process credentials are elevated to `uid=0`, `gid=0`, `u:r:ksu:s0`.
+4. The elevated shell handles commands seamlessly.
+
+---
+
+### The `ksud` Argument Trap (`unexpected argument '-c'`)
+In `sucompat.c`:
+```c
+if (!!kern_path("/data/adb/ksud", 0, &kpath))
+    goto no_ksud;
+*filename_user = ksud_user_path();
+return;
+```
+If `/data/adb/ksud` exists, the kernel redirects the binary path to `/data/adb/ksud`. However, the userspace `ksud` binary bundled with KernelSU-Next is a Rust CLI tool built with `clap` that does not support the `su -c <command>` parameter schema:
+```text
+error: unexpected argument '-c' found
+Usage: ksud <COMMAND>
+```
+If `/data/adb/ksud` does not exist, `sucompat` cleanly falls back to `no_ksud:`, redirecting `/system/bin/su` directly to `/system/bin/sh` (`su->sh`), which natively executes `-c` scripts with the kernel-granted root profile.
+
+---
+
+### The Lucky Patcher "Requires Root Access" UI Illusion
+In Lucky Patcher (ChelpuS), clicking the **About `(i)`** icon displays:
+```text
+- Lucky Patcher requires root access!
+```
+**This is static descriptive boilerplate, not an error message.**
+To verify real root access in Lucky Patcher:
+* Check for the **`SYS`** badge next to system apps.
+* Verify that the **Toolbox** menu reveals root-exclusive features:
+  * *Patch to Android*
+  * *Directory Binder*
+  * *Boot list*
+  * *Integrate updates to /system*
+* Check device logcat:
+  ```text
+  I/System.out: LP:LuckyPatcher: GET ROOT.
+  ```
+
+---
+
+### ADB Root vs App Root Routing Summary
+
+| Context | Recommended Invocation | Handler | Security Domain |
+| :--- | :--- | :--- | :--- |
+| **User Apps** | `su -c <command>` | KernelSU `sucompat` | `u:r:ksu:s0` (Permissive/Root) |
+| **ADB Terminal** | `adb shell "/system/xbin/su -c <cmd>"` | Phh Superuser Daemon | `u:r:phhsu_daemon:s0` (Root) |
+
