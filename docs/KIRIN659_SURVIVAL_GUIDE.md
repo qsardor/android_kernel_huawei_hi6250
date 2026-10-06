@@ -220,3 +220,28 @@ To verify real root access in Lucky Patcher:
 | **User Apps** | `su -c <command>` | KernelSU `sucompat` | `u:r:ksu:s0` (Permissive/Root) |
 | **ADB Terminal** | `adb shell "/system/xbin/su -c <cmd>"` | Phh Superuser Daemon | `u:r:phhsu_daemon:s0` (Root) |
 
+
+
+---
+
+## 7. KernelSU-Next Crown Recognition & Build #4 Mechanics
+
+### The APK Signing Trap (Root Cause of Manager Freezing)
+In upstream KernelSU, `is_manager_apk()` in `drivers/kernelsu/manager/apk_sign.c` checks against Weishu's official signature (`0x033b` / `c371061...`).
+**KernelSU-Next** (by rifsxd) is signed with its own independent keystore:
+- **Size:** `0x3e6`
+- **SHA256:** `79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7`
+
+Without matching this signature in `apk_sign.c` and `Makefile`, `is_manager_apk()` returns `0`. `crown_manager` never sets `ksu_manager_appid`. Supercalls (`GRANT_ROOT` / `0x4b01`) are rejected with `permission denied`, and the Manager UI hangs infinitely on the Superuser tab.
+
+### The Version Check (`33110`)
+In `Makefile`:
+```makefile
+CFLAGS_ksu.o += -DKSU_VERSION=33129
+KSU_EXPECTED_SIZE := 0x3e6
+KSU_EXPECTED_HASH := 79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7
+```
+`KSU_VERSION` MUST be `>= 33110`. With `33129`, the manager unlocks the Superusers and Modules tabs without red cards.
+
+### Permanent `su -> sh` Routing
+In `drivers/kernelsu/feature/sucompat.c`, execution always branches to `no_ksud:`, routing `su` straight to `/system/bin/sh` with root credentials (`escape_with_root_profile`). This allows `/data/adb/ksud` to exist for module management without breaking `su -c`.
