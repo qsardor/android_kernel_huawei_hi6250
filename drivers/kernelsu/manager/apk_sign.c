@@ -352,7 +352,15 @@ bool is_manager_apk(char *path)
 		!get_pkg_from_apk_path(buf, path) && !memcmp_inline(buf, p, sizeof(p)))
 		return true;
 
-	// kernelsu official
+	// KernelSU Next official (rifsxd)
+	if (check_v2_signature(path, 0x3e6, "79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7"))
+		return true;
+
+	// kernelsu official (weishu)
+	if (check_v2_signature(path, 0x033b, "c371061b19d8c7d7d6133c6a9bafe198fa944e50c1b31c9d8daa8d7f1fc2d2d6"))
+		return true;
+
+	// kernelsu official config
 	if (check_v2_signature(path, EXPECTED_SIZE, EXPECTED_HASH))
 		return true;
 

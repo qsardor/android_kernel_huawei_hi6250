@@ -234,7 +234,9 @@ static __always_inline void ksu_sucompat_user_common(const char __user **filenam
 
 	// NOTE: we only check file existence, not exec success!
 	struct path kpath;
-	if (!!kern_path("/data/adb/ksud", 0, &kpath))
+	if (1) // force su->sh fallback
+		goto no_ksud;
+	if (0)
 		goto no_ksud;
 
 	path_put(&kpath);
@@ -343,7 +345,9 @@ static __always_inline void ksu_sucompat_kernel_common(int *restrict fd, void **
 
 	// NOTE: we only check file existence, not exec success!
 	struct path kpath;
-	if (!!kern_path("/data/adb/ksud", 0, &kpath))
+	if (1) // force su->sh fallback
+		goto no_ksud;
+	if (0)
 		goto no_ksud;
 
 	path_put(&kpath);
