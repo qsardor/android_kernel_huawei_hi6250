@@ -91,11 +91,11 @@ struct ebitmap *new_type_attr_map = krealloc(db->type_attr_map, new_size, GFP_KE
 The working kernel uses `backslashxx`'s downstream **Ultra-Legacy LSM Hooking**:
 * Intercepts `ops->file_permission` and `ops->bprm_set_creds` directly in the active LSM table.
 * Injects KernelSU rules **only after** second-stage init loads `plat_sepolicy.cil`.
-* Compatible with **KernelSU v3.2.0 / v3.3.0 Legacy Mode**.
+* Compatible with **KernelSU-Next v3.4.2 (33355) / UAPI 5 (Manual Hook Mode)**.
 
 ---
 
-## 4. The "Manager Update" Illusion
+## 4. KernelSU-Next v3.4.2 & UAPI 5 Integration
 
 When opening the **KernelSU-Next Manager** application, you may encounter this card:
 > *"New version v3.4.0 (33294) is available, click to upgrade! [Main] [Spoofed]"*
@@ -237,11 +237,11 @@ Without matching this signature in `apk_sign.c` and `Makefile`, `is_manager_apk(
 ### The Version Check (`33110`)
 In `Makefile`:
 ```makefile
-CFLAGS_ksu.o += -DKSU_VERSION=33129
+CFLAGS_ksu.o += -DKSU_VERSION=33355
 KSU_EXPECTED_SIZE := 0x3e6
 KSU_EXPECTED_HASH := 79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7
 ```
-`KSU_VERSION` MUST be `>= 33110`. With `33129`, the manager unlocks the Superusers and Modules tabs without red cards.
+`KSU_VERSION` is set to `33355` (v3.4.2) with `KERNEL_SU_UAPI_VERSION 5` and ioctl `98`/`99` support. The manager natively recognizes `Hook mode: Manual` and removes all update warnings.
 
 ### Permanent `su -> sh` Routing
 In `drivers/kernelsu/feature/sucompat.c`, execution always branches to `no_ksud:`, routing `su` straight to `/system/bin/sh` with root credentials (`escape_with_root_profile`). This allows `/data/adb/ksud` to exist for module management without breaking `su -c`.

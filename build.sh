@@ -74,11 +74,11 @@ echo "========================================================"
 
 # --- PACKAGING ---
 echo "[*] Downloading KernelSU-Next APK..."
-wget -q --show-progress "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.2.0/KernelSU_Next_v3.2.0_33129-release.apk" -O "$OUT_IMAGES_DIR/KernelSU_Next_v3.2.0.apk"
+wget -q --show-progress "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -O "$OUT_IMAGES_DIR/KernelSU_Next_v3.4.2.apk"
 
 echo "[*] Creating Release.zip..."
 cp "$SCRIPT_DIR/flash.bat" "$OUT_IMAGES_DIR/"
 cp "$SCRIPT_DIR/flash.sh" "$OUT_IMAGES_DIR/"
 cd "$OUT_IMAGES_DIR"
-zip -q Release.zip Phenix_KSU-*-${DATE_TAG}.img KernelSU_Next_v3.2.0.apk flash.bat flash.sh
+zip -q Release.zip Phenix_KSU-*-${DATE_TAG}.img KernelSU_Next_v3.4.2.apk flash.bat flash.sh
 echo "[+] Release.zip generated in $OUT_IMAGES_DIR/"

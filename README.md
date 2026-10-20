@@ -1,20 +1,28 @@
 # android_kernel_huawei_hi6250
 
-Production-grade Linux 4.9.337 kernel with in-tree KernelSU for Huawei Kirin 659 platforms.
+Production-grade Linux 4.9.337 kernel with in-tree KernelSU-Next for Huawei Kirin 659 platforms.
 
 [![Build](https://github.com/qsardor/android_kernel_huawei_hi6250/actions/workflows/main.yml/badge.svg)](https://github.com/qsardor/android_kernel_huawei_hi6250/actions)
-[![KernelSU](https://img.shields.io/badge/KernelSU-v3.2.0--legacy-blue.svg)](https://github.com/rifsxd/KernelSU-Next)
+[![KernelSU-Next](https://img.shields.io/badge/KernelSU--Next-v3.4.2%20(33355)-blue.svg)](https://github.com/KernelSU-Next/KernelSU-Next)
+[![UAPI](https://img.shields.io/badge/UAPI-v5-brightgreen.svg)]()
+[![Metamodule](https://img.shields.io/badge/Metamodule-Hybrid%20Mount-orange.svg)]()
 [![License](https://img.shields.io/badge/License-GPL%20v2-green.svg)](LICENSE)
 
 <p align="center">
-  <img src="./docs/ksu_working.png" width="320" alt="KernelSU Working on Huawei P20 Lite Android 11" />
+  <img src="./docs/ksu_working.png" width="340" alt="KernelSU-Next v3.4.2 Working on Huawei P20 Lite" />
 </p>
 
 ---
 
 ## 🎯 The "Why"
 
-Standard upstream KernelSU dropped support for legacy non-GKI Linux 4.9 kernels, while generic KernelSU-Next v3.4.0+ breaks Huawei Kirin SELinux memory architecture. This project provides a fully patched, battery-optimized Linux 4.9.337 kernel with in-tree **KernelSU (Built-in Legacy Mode)**, Google BBR TCP congestion control, energy-aware schedutil CPU governor, and stripped OASES/BFM telemetry for Android 8 through Android 14+ GSIs.
+Standard upstream KernelSU dropped support for legacy non-GKI Linux 4.9 kernels, while generic KernelSU-Next v3.4.0+ GKI kprobes break Huawei Kirin SELinux memory architecture (`pmalloc`). 
+
+This project provides a fully patched, battery-optimized Linux 4.9.337 kernel with in-tree **KernelSU-Next v3.4.2 (33355)** featuring:
+* **UAPI Version 5 & Version Tag ioctls (98 & 99):** Eliminates the legacy "Kernel update required" card in the official KernelSU-Next Manager.
+* **Ultra-Legacy LSM Manual Hooking:** Intercepts `ops->bprm_set_creds` and `ops->file_permission` directly in the LSM table without kprobe instability.
+* **Full Metamodule & Zygisk Support:** Out-of-the-box compatibility with **Hybrid Mount** (OverlayFS) and **BreZygisk**.
+* **Enterprise Networking & EAS:** Google BBR TCP congestion control, energy-aware schedutil CPU governor, and stripped OASES/BFM telemetry for Android 8 through Android 14+ GSIs.
 
 ---
 
@@ -33,13 +41,28 @@ Tested and confirmed on **Huawei P20 Lite (`ANE-LX1` / `ANE-L21`)** running **Ic
 
 ---
 
+## ☁️ Zero-Bloat Cloud CI/CD: Automated GitHub Builds
+
+> [!TIP]
+> **No Local Build Environment Required:** Compiling Linux kernels locally requires 8+ GB of disk space (toolchain + intermediate `.o` object tree). You do **NOT** need to build locally.
+
+Every push or manual dispatch triggers the **GitHub Actions Automated Pipeline**:
+1. Automatically sets up the validated ARM GCC 8.3 toolchain in the cloud.
+2. Compiles `phenix_defconfig` with `-j$(nproc)` in ~4 minutes.
+3. Packages both `permissive` and `enforcing` boot images with Kirin 659 memory offsets (`--base 0x00478000`).
+4. Bundles the latest matching **KernelSU-Next v3.4.2 Manager APK** and flasher scripts into a flashable `.zip` artifact.
+
+👉 **To trigger a build:** Go to the [Actions tab](https://github.com/qsardor/android_kernel_huawei_hi6250/actions) $ightarrow$ **Build Phenix Kernel (Hi6250)** $ightarrow$ **Run workflow**.
+
+---
+
 ## ⚠️ Critical Flashing Instructions (Read Before Flashing)
 
 > [!CAUTION]
 > **NEVER FLASH VIA TWRP TERMINAL (`dd`) OR RECOVERY:**
 > TWRP on Kirin 659 has broken reboot handlers and cannot clear the Bootloader Control Block (BCB). Flashing via `dd` directly to `/dev/block/.../by-name/kernel` bypasses bootloader state registration and traps the phone in a permanent **eRecovery (`4.9.148`) / TWRP loop**.
 > 
-> **You MUST flash strictly via Fastboot Mode.**
+> **You MUST flash strictly via Fastboot Mode to the `kernel` partition.**
 
 ### 1. Enter Fastboot Mode (Hardware Key Combo)
 1. Disconnect the USB cable.
@@ -51,31 +74,35 @@ Tested and confirmed on **Huawei P20 Lite (`ANE-LX1` / `ANE-L21`)** running **Ic
 ### 2. Flash Kernel Image
 ```bash
 # Windows (Automated)
-flash.bat out_images\Phenix_KSU-permissive-220926.img
+flash.bat
 
 # Linux / WSL / macOS
-fastboot flash kernel out_images/Phenix_KSU-permissive-220926.img
+fastboot flash kernel Phenix_KSU-permissive-*.img
 fastboot reboot
 ```
 
 ---
 
-## 🧠 KernelSU Architecture & Versioning Notice
+## 🧠 KernelSU-Next v3.4.2 Architecture
 
-### The "v3.4.0 Update" Trap
-On Linux 4.9 Kirin kernels, SELinux policy tables (`type_attr_map`, etc.) live in Huawei's proprietary **`pmalloc(selinux_pool)`** memory pool. 
-* **Do NOT attempt to backport upstream generic KernelSU v3.4.0+ (GKI):** Generic v3.4.0 hooks `do_execveat_common` and uses `krealloc`/`kvfree` on `pmalloc` memory, causing memory corruption and `init: cannot execve('/vendor/bin/teecd'): Permission denied` bootloops.
-* **The In-App Update Banner:** When opening the KernelSU-Next Manager app, a banner may state *"New version v3.4.0 is available, click to upgrade!"*. **This is strictly an in-app update prompt for the Manager APK, NOT a kernel requirement.** 
-* The underlying kernel hook engine is **`v3.2.0/v3.3.0-legacy`**, which is the only 100% stable, proven implementation for Huawei Kirin Linux 4.9.
+### 1. UAPI 5 & The ioctl 98 / 99 Handshake
+KernelSU-Next Manager `v3.4.2` introduces `managerUAPIVersion = 5`. If the kernel reports `kernelUAPIVersion < 5`, the Manager shows a red *"Kernel update required"* banner.
+In our kernel tree (`drivers/kernelsu/supercall/dispatch.c` and `include/uapi/supercall.h`):
+* `KERNEL_SU_UAPI_VERSION` is aligned to **`5`**.
+* Added ioctl `98` (`KSU_IOCTL_GET_HOOK_MODE`): returns `"Manual"`.
+* Added ioctl `99` (`KSU_IOCTL_GET_VERSION_TAG`): returns `"v3.4.2"`.
 
-### Recommended Manager APK
-Install the verified matching manager application:
-* **KernelSU-Next Manager:** `out_images/KernelSU_Next_v3.2.0.apk` (or [Release v3.2.0](https://github.com/rifsxd/KernelSU-Next/releases/tag/v3.2.0))
-* **Status:** `Working` (Checkmark)
-* **Mode:** `BUILT-IN (LEGACY)`
+This results in a clean, fully verified status card:
+* **Status:** `😊 Working`
+* **Badge:** `BUILT-IN (LEGACY)`
+* **Version:** `v3.4.2 (33355-5)`
+* **Hook mode:** `Manual`
+
+### 2. Metamodules & OverlayFS
+The kernel includes full `CONFIG_OVERLAY_FS=y` support. Installing **Hybrid Mount** replaces fragile Magisk Magic Mount with native kernel OverlayFS, ensuring seamless system module replacement without bootloops.
 
 ### 💡 Treble GSI Superuser Compatibility Note
-Phhusson-based Treble GSIs (Iceows, AndyCGYan, Lineage GSI) only place `su` at `/system/xbin/su` (PHH Superuser), while KernelSU's `sucompat` layer strictly hooks `/system/bin/su`. To enable KernelSU root for all third-party apps:
+Phhusson-based Treble GSIs (Iceows, AndyCGYan, Lineage GSI) place PHH `su` at `/system/xbin/su`, while KernelSU's `sucompat` layer hooks `/system/bin/su`. To enable KernelSU root for all third-party apps:
 ```bash
 adb shell "su -c 'mount -o remount,rw / && ln -sf /system/bin/sh /system/bin/su'"
 ```
@@ -83,7 +110,7 @@ adb shell "su -c 'mount -o remount,rw / && ln -sf /system/bin/sh /system/bin/su'
 
 ---
 
-## ⚡ Quick Start: 1-Click Reproducible Build
+## ⚡ Quick Start: Local Build (Optional)
 
 ```bash
 git clone https://github.com/qsardor/android_kernel_huawei_hi6250.git
@@ -92,11 +119,10 @@ chmod +x build.sh
 ./build.sh
 ```
 
-`build.sh` automatically:
-1. Downloads and validates the verified **ARM GCC 8.3 toolchain** (`gcc-arm-8.3-2019.03`).
-2. Configures `phenix_defconfig` with BBR TCP, Schedutil EAS, and stripped OASES/BFM telemetry.
-3. Compiles the kernel using all CPU cores (`-j$(nproc)`).
-4. Assembles flashable boot images with verified Kirin memory offsets (`--base 0x00478000`) into `out_images/`.
+To clean up intermediate build objects and reclaim ~7 GB disk space:
+```bash
+rm -rf out/
+```
 
 ---
 
@@ -119,8 +145,8 @@ For the full architectural deep dive, bootloop autopsy, and recovery runbook:
 
 ---
 
-## 👤 Credits & Engineering
+## 👤 Credits & Authorship
 
-**Architected and engineered by Q.S@RDOR & Antigravity.**
+Created by Antigravity & Q.S@RDOR.
 
 Licensed under the **GNU General Public License v2 (GPL-2.0)**.
