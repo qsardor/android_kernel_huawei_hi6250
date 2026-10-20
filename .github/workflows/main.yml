@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       make_release:
-        description: 'Publish as GitHub Release'
+        description: 'Publish as official GitHub Release'
         required: false
         type: boolean
         default: false
@@ -34,14 +34,32 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends \
-            bc bison build-essential curl flex \
+            bc bison build-essential ccache curl flex \
             libelf-dev libssl-dev libncurses5-dev libncurses5 \
             python-is-python3 python3 xz-utils zip unzip
 
+      - name: Cache ARM GCC Toolchain
+        id: cache-toolchain
+        uses: actions/cache@v4
+        with:
+          path: gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu
+          key: ${{ runner.os }}-gcc-8.3-toolchain
+
       - name: Download ARM GCC 8.3 Toolchain
+        if: steps.cache-toolchain.outputs.cache-hit != 'true'
         run: |
           wget -q "https://developer.arm.com/-/media/Files/downloads/gnu-a/8.3-2019.03/binrel/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz"
           tar -xf gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz
+          rm -f gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu.tar.xz
+
+      - name: Setup ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ runner.os }}-ccache-${{ hashFiles('arch/arm64/configs/phenix_defconfig') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-${{ hashFiles('arch/arm64/configs/phenix_defconfig') }}-
+            ${{ runner.os }}-ccache-
 
       - name: Set Build Date Tag
         id: meta
@@ -51,13 +69,17 @@ jobs:
           echo "date_tag=${DATE_TAG}" >> $GITHUB_OUTPUT
 
       - name: Compile Kernel
+        env:
+          CCACHE_DIR: /home/runner/.cache/ccache
+          CCACHE_MAXSIZE: 2G
         run: |
           export PATH="$(pwd)/gcc-arm-8.3-2019.03-x86_64-aarch64-linux-gnu/bin:$PATH"
           export ARCH=arm64
           export SUBARCH=arm64
           export CROSS_COMPILE=aarch64-linux-gnu-
           make O=out phenix_defconfig
-          make O=out KCFLAGS=-w -j$(nproc --all)
+          make O=out CC="ccache aarch64-linux-gnu-gcc" KCFLAGS=-w -j$(nproc --all)
+          ccache -s
 
       - name: Pack Flashable Images & Package Release
         run: |
@@ -80,9 +102,14 @@ jobs:
           # 3. KernelSU-Next v3.4.2 Manager APK
           curl -sSL "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -o "release_package/KernelSU_Next_v3.4.2_33355.apk"
 
-          # 4. Flasher Scripts & Zip
+          # 4. Flasher Scripts
           cp flash.bat flash.sh release_package/
+
+          # 5. Generate SHA256 Checksums
           cd release_package
+          sha256sum Phenix_KSU-*.img KernelSU_Next_*.apk flash.* > SHA256SUMS.txt
+
+          # 6. Standalone Flashable ZIP
           zip -r "Phenix_KSU-v3.4.2-${{ env.DATE_TAG }}.zip" .
           cd ..
 
@@ -90,16 +117,29 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Phenix_KSU-v3.4.2-${{ env.DATE_TAG }}
-          path: release_package/*
+          path: |
+            release_package/Phenix_KSU-permissive-*.img
+            release_package/Phenix_KSU-enforcing-*.img
+            release_package/KernelSU_Next_*.apk
+            release_package/*.zip
+            release_package/flash.*
+            release_package/SHA256SUMS.txt
           retention-days: 14
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.make_release == true)
         with:
-          files: release_package/*
-          tag_name: ${{ github.ref_name || format('v3.4.2-{0}', env.DATE_TAG) }}
+          files: |
+            release_package/Phenix_KSU-permissive-*.img
+            release_package/Phenix_KSU-enforcing-*.img
+            release_package/KernelSU_Next_*.apk
+            release_package/*.zip
+            release_package/flash.*
+            release_package/SHA256SUMS.txt
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v3.4.2-{0}', env.DATE_TAG) }}
           name: "KernelSU-Next v3.4.2 (Hi6250) - ${{ env.DATE_TAG }}"
+          generate_release_notes: true
           body: |
             ## Phenix Kernel with KernelSU-Next v3.4.2 (UAPI 5) for HiSilicon Kirin 659
 
