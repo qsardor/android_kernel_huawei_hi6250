@@ -4,7 +4,8 @@
 // 2: allowlist v4 root profile flags
 // 3: scoped su-session driver fd
 // 4: add KSU_GET_INFO_FLAG_BUNDLED
-#define KERNEL_SU_UAPI_VERSION 4
+// 5: add EVENT_SERVICES with a start/skip result
+#define KERNEL_SU_UAPI_VERSION 5
 
 /* Magic numbers for reboot hook to install fd */
 #define KSU_INSTALL_MAGIC1 0xDEADBEEF
@@ -17,6 +18,7 @@ struct ksu_become_daemon_cmd {
 #define EVENT_POST_FS_DATA 1
 #define EVENT_BOOT_COMPLETED 2
 #define EVENT_MODULE_MOUNTED 3
+#define EVENT_SERVICES 4
 
 #define KSU_GET_INFO_FLAG_LKM (1U << 0)
 #define KSU_GET_INFO_FLAG_MANAGER (1U << 1)
@@ -146,6 +148,14 @@ struct ksu_get_sulog_fd_cmd {
 #define KSU_UMOUNT_ADD 1	/* add entry (path + flags) */
 #define KSU_UMOUNT_DEL 2	/* delete entry, strcmp */
 
+struct ksu_get_hook_mode_cmd {
+	char mode[16];
+};
+
+struct ksu_get_version_tag_cmd {
+	char tag[32];
+};
+
 /* IOCTL command definitions */
 #define KSU_IOCTL_GRANT_ROOT			_IOC(_IOC_NONE, 'K', 1, 0)
 #define KSU_IOCTL_GET_INFO			_IOR('K', 2, struct ksu_get_info_cmd)
@@ -174,5 +184,8 @@ struct ksu_get_sulog_fd_cmd {
 #define KSU_IOCTL_SET_INIT_PGRP			_IO('K', 19)
 #define KSU_IOCTL_GET_SULOG_FD			_IOW('K', 20, struct ksu_get_sulog_fd_cmd)
 #define KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT	_IO('K', 21)
+#define KSU_IOCTL_GET_HOOK_MODE			_IOC(_IOC_READ, 'K', 98, 0)
+#define KSU_IOCTL_GET_VERSION_TAG		_IOC(_IOC_READ, 'K', 99, 0)
+
 
 #endif
