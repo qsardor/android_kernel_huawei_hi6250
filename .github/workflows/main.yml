@@ -83,47 +83,46 @@ jobs:
 
       - name: Pack Flashable Images & Package Release
         run: |
-          mkdir -p release_package
+          mkdir -p release_package dist
           KIRIN_OFFSETS="--base 0x00478000 --kernel_offset 0x00008000 --ramdisk_offset 0x0ff88000 --second_offset 0x00e88000 --tags_offset 0x07988000 --header_version 0"
           CMDLINE_COMMON="loglevel=4 coherent_pool=512K page_tracker=on slub_min_objects=12 unmovable_isolate1=2:192M,3:224M,4:256M printktimer=0xfff0a000,0x534,0x538 buildvariant=user"
 
-          # 1. Permissive Image (Recommended for Treble GSIs)
+          # 1. Permissive Image (Recommended for Treble GSIs) - 14 MB
           python3 tools/mkbootimg --kernel out/arch/arm64/boot/Image.gz \
             $KIRIN_OFFSETS \
             --cmdline "$CMDLINE_COMMON androidboot.selinux=permissive" \
             --output "release_package/Phenix_KSU-permissive-${{ env.DATE_TAG }}.img"
 
-          # 2. Enforcing Image
+          # 2. Enforcing Image - 14 MB
           python3 tools/mkbootimg --kernel out/arch/arm64/boot/Image.gz \
             $KIRIN_OFFSETS \
             --cmdline "$CMDLINE_COMMON androidboot.selinux=enforcing" \
             --output "release_package/Phenix_KSU-enforcing-${{ env.DATE_TAG }}.img"
 
-          # 3. KernelSU-Next v3.4.2 Manager APK
+          # 3. KernelSU-Next v3.4.2 Manager APK - 10 MB
           curl -sSL "https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk" -o "release_package/KernelSU_Next_v3.4.2_33355.apk"
 
-          # 4. Flasher Scripts
+          # 4. Flasher Scripts & SHA256 Checksums
           cp flash.bat flash.sh release_package/
-
-          # 5. Generate SHA256 Checksums
           cd release_package
           sha256sum Phenix_KSU-*.img KernelSU_Next_*.apk flash.* > SHA256SUMS.txt
 
-          # 6. Standalone Flashable ZIP
-          zip -r "Phenix_KSU-v3.4.2-${{ env.DATE_TAG }}.zip" .
+          # 5. Pack single lightweight release zip (without internal duplication)
+          zip -9 -r "../dist/Phenix_KSU-v3.4.2-${{ env.DATE_TAG }}.zip" .
           cd ..
 
-      - name: Upload Build Artifacts
+      - name: Upload Flashable ZIP (Lightweight ~25MB)
         uses: actions/upload-artifact@v7
         with:
-          name: Phenix_KSU-v3.4.2-${{ env.DATE_TAG }}
-          path: |
-            release_package/Phenix_KSU-permissive-*.img
-            release_package/Phenix_KSU-enforcing-*.img
-            release_package/KernelSU_Next_*.apk
-            release_package/*.zip
-            release_package/flash.*
-            release_package/SHA256SUMS.txt
+          name: Phenix_KSU-v3.4.2-${{ env.DATE_TAG }}-FullPackage
+          path: dist/*.zip
+          retention-days: 14
+
+      - name: Upload Standalone Kernel Permissive (~14MB)
+        uses: actions/upload-artifact@v7
+        with:
+          name: Phenix_KSU-permissive-${{ env.DATE_TAG }}
+          path: release_package/Phenix_KSU-permissive-*.img
           retention-days: 14
 
       - name: Publish GitHub Release
