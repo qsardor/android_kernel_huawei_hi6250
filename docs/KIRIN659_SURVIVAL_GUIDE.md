@@ -286,7 +286,7 @@ fastboot reboot
 
 ## 🤖 10. AI Agent & Automated Assistant Protocol (Hard Invariants)
 
-When assisting developers, compiling, or modifying this repository, AI coding assistants (Antigravity, Claude Code, Cursor, Copilot) **MUST strictly obey the following 7 laws**:
+When assisting developers, compiling, or modifying this repository, AI coding assistants (Antigravity, Claude Code, Cursor, Copilot) **MUST strictly obey the following 8 laws**:
 
 1. **The Partition Mandate:** ALWAYS flash to partition `kernel` (`fastboot flash kernel <image.img>`). NEVER advise flashing to `boot`.
 2. **The Fastboot Mandate:** NEVER instruct users to flash via TWRP terminal `dd`. Doing so breaks the BCB and creates an eRecovery bootloop. Fastboot Mode is mandatory.
@@ -294,7 +294,8 @@ When assisting developers, compiling, or modifying this repository, AI coding as
 4. **The `pmalloc` Security Law:** SELinux tables reside in `pmalloc(selinux_pool)`. NEVER call `krealloc` or `kvfree` on security tables.
 5. **UAPI 5 & Version Tag ioctl Mandate:** Keep `KERNEL_SU_UAPI_VERSION 5` and ioctls `98` (`Manual`) and `99` (`v3.4.2`) intact in `supercall.h` and `dispatch.c` to prevent manager update warnings.
 6. **Prebuilt `.S` Spinlock ABI Law:** Keep `CONFIG_DEBUG_SPINLOCK=y` (required by Huawei pre-assembled `block/hisi-blk-*.S` & `block/hisi_freq_ctl.S` blobs), and keep `CONFIG_HW_NETFILTER_MODULE` disabled.
-7. **The Dual-Track & Anti-Premature-Push Mandate (Axioms 21-22):** NEVER push untested kernel code or configs directly to GitHub. Developers and AI assistants must compile locally (e.g. in WSL2), flash the resulting image directly to the physical Kirin 659 device via Fastboot (`fastboot flash kernel`), verify boot completion (`sys.boot_completed = 1`), test CPU frequency scaling and root concurrency, and only THEN commit and push to GitHub for cloud CI release packaging.
+7. **ZRAM `lz4hc` Ban:** Keep `CONFIG_CRYPTO_LZ4HC=n` (Linux 4.9 `lz4hc` fails ZRAM read decompression with `err=-22`; verified safe ZRAM compressors are `lz4` and `zstd`).
+8. **The Dual-Track & Anti-Premature-Push Mandate (Axioms 21-22):** NEVER push untested kernel code or configs directly to GitHub. Developers and AI assistants must compile locally (e.g. in WSL2), flash the resulting image directly to the physical Kirin 659 device via Fastboot (`fastboot flash kernel`), verify boot completion (`sys.boot_completed = 1`), test CPU frequency scaling and root concurrency, and only THEN commit and push to GitHub for cloud CI release packaging.
 
 ---
 
