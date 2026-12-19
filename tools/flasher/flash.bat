@@ -6,6 +6,10 @@ echo ====================================================
 echo  HiSilicon Kirin 659 Fastboot Kernel Flasher
 echo ====================================================
 
+set VARIANT=permissive
+if /i "%~1"=="--enforcing" set VARIANT=enforcing
+if /i "%~1"=="--permissive" set VARIANT=permissive
+
 :: 1. Check fastboot availability
 where fastboot >nul 2>nul
 if %errorlevel% neq 0 (
@@ -32,24 +36,24 @@ exit /b 1
 :device_found
 echo [+] Detected Fastboot Device: %DEVICE%
 
-:: 3. Find kernel image
+:: 3. Find newest kernel image (sorted by date descending)
 set TARGET_IMG=
-for %%f in (Phenix_KSU-permissive-*.img) do (
+for /f "delims=" %%f in ('dir /b /o-d "Phenix_KSU-%VARIANT%-*.img" 2^>nul') do (
     set TARGET_IMG=%%f
     goto :image_found
 )
-for %%f in (..\..\out_images\Phenix_KSU-permissive-*.img) do (
-    set TARGET_IMG=%%f
+for /f "delims=" %%f in ('dir /b /o-d "..\..\out_images\Phenix_KSU-%VARIANT%-*.img" 2^>nul') do (
+    set TARGET_IMG=..\..\out_images\%%f
     goto :image_found
 )
 
-echo [!] Error: Phenix_KSU-permissive-*.img not found!
+echo [!] Error: Phenix_KSU-%VARIANT%-*.img not found!
 pause
 exit /b 1
 
 :image_found
 echo [*] Target Image: %TARGET_IMG%
-echo [!] Target Partition: kernel (HiSilicon Kirin 659 mandate)
+echo [!] Target Partition: kernel (HiSilicon Kirin 659 mandate - NEVER boot)
 echo.
 set /p CONFIRM="Proceed with flashing to 'kernel' partition? (Y/N): "
 if /i not "%CONFIRM%"=="Y" (

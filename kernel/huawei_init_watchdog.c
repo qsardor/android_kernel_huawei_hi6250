@@ -96,7 +96,7 @@ static void init_watchdog_check(void)
 {
 	struct task_struct *p = NULL;
     if (!init_watchdog_enable || !init_watchdog_firstkick) {
-        pr_info("InitWatchdog: init_watchdog is not enabled!\n");
+        pr_info_once("InitWatchdog: init_watchdog is not enabled!\n");
         goto no_block;
     }
     if (init_watchdog_status) {
