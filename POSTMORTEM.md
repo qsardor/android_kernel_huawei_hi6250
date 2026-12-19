@@ -218,7 +218,7 @@ static unsigned int sugov_next_freq_shared(struct sugov_cpu *sg_cpu, u64 time, u
 3. Because these timers fire every few milliseconds, both clusters were **permanently locked at 100% maximum clock**:
    - LITTLE cluster (cores 0-3): **1.71 GHz** (1709000 kHz)
    - BIG cluster (cores 4-7): **2.36 GHz** (2362000 kHz)
-4. Furthermore, Huawei's proprietary PowerHAL communicates exclusively with `/sys/devices/system/cpu/cpufreq/policy0/interactive/boostpulse`. It has no knowledge of `schedutil` sysfs nodes.
+4. Furthermore, Huawei's proprietary PowerHAL communicates exclusively with `/sys/devices/system/cpu/cpufreq/policy0/interactive/boostpulse`, **and** reverse-engineering Huawei's closed-source `block/hisi_freq_ctl.S` revealed that `cpu_freq_request_add()` calls `sys_open`/`sys_write` directly from kernel space on `/sys/devices/system/cpu/cpu{0,4}/cpufreq/interactive/io_is_busy` during storage I/O bursts — neither exists under `schedutil`.
 
 #### ✅ The Fix
 1. Enforce `interactive` governor in `arch/arm64/configs/phenix_defconfig`:
