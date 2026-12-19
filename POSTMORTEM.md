@@ -33,6 +33,7 @@ This document serves as the **definitive, empirical engineering post-mortem**. I
 | **12** | **Premature Cloud Push Trap** | Engineering Methodology | Regressions in remote tree | Relying on static compile or GitHub Actions CI without prior local on-device hardware verification. |
 | **13** | **WireGuard `zx2c4` Reset Trap** | Build / Network | `net/wireguard/Kconfig` missing | `git.zx2c4.com` resets TLS connections; build fails unless a GitHub mirror fallback is configured. |
 | **14** | **Prebuilt `.S` `DEBUG_SPINLOCK` ABI Trap** | Linker / Vendor Blobs | `undefined reference to __raw_spin_lock_init` | Huawei's closed-source pre-assembled `.S` block blobs (`hisi-blk-*.S`, `hisi_freq_ctl.S`) require `CONFIG_DEBUG_SPINLOCK=y` ABI. |
+| **15** | **ZRAM `lz4hc` Decompression Bug (`err=-22`)** | Memory / ZRAM | `Buffer I/O error` on swap read | Linux 4.9.337 `lz4hc` ZRAM backend fails decompression (`err=-22`) on real ELF pages; `lz4` (66/278 MB/s) & `zstd` (2.47x) pass cleanly. |
 
 ---
 
@@ -400,6 +401,36 @@ Huawei ships several core vendor drivers as pre-assembled `.S` assembly files co
 2. Kept `CONFIG_DEBUG_SPINLOCK=y` and enforced it as a non-negotiable invariant in `./build.sh --check-config`.
 3. Silenced watchdog `printk` spam (`drivers/watchdog/hisi_sp805_wdt.c` `dev_info` -> `dev_dbg`, `kernel/huawei_init_watchdog.c` `pr_info` -> `pr_info_once`), cutting live `dmesg` watchdog noise from **312 lines to 1 line**.
 4. Enabled native ARM64 eBPF JIT (`CONFIG_BPF_JIT=y`, `CONFIG_BPF_JIT_ALWAYS_ON=y`) and `CONFIG_CRYPTO_CHACHA20POLY1305=y`, verified live on device (`bpf_jit=1`).
+
+---
+
+
+---
+
+### Incident 15: ZRAM `lz4hc` Decompression Failure (`err=-22`) & Empirical Storage/ZRAM Benchmarks
+
+#### The Error
+Benchmarking all compiled ZRAM compressors (`lz4`, `lz4hc`, `zstd`, `lzo`) on a scratch `zram1` device with a real 48 MB `/system/lib64/*.so` ELF corpus caused an immediate read failure on `lz4hc`:
+```text
+zram: Decompression failed! err=-22, page=227
+Buffer I/O error on dev zram1, logical block 227, async page read
+```
+
+#### Root Cause Analysis
+Although `lz4hc` is exposed in `/sys/block/zram0/comp_algorithm`, the Linux 4.9.337 `lz4hc` crypto/ZRAM backend returns `-EINVAL (-22)` when decompressing certain real binary pages. Enabling `lz4hc` on live Android swap would cause silent swap corruption and random process crashes.
+
+#### Empirical A/B Results (`hi6250` `9WVDU18613005360`, 2026-12-19)
+- **ZRAM (48 MB real ELF corpus):**
+  - **`lz4`:** 66 MB/s write, 278 MB/s read, 1.92x ratio (`50.33 -> 26.16 MB`) — **verified default**.
+  - **`zstd`:** 14 MB/s write, 113 MB/s read, 2.47x ratio (`50.33 -> 20.36 MB`) — 22% more RAM saved, 4.7x slower write.
+  - **`lzo`:** 58 MB/s write, 274 MB/s read, 1.90x ratio — dominated by `lz4`.
+  - **`lz4hc`:** **BROKEN on read (`err=-22`) — never use.**
+- **eMMC I/O Scheduler (`mmcblk0`, cold cache):**
+  - **`deadline`:** 161 MB/s seq write, 181 MB/s seq read, 98 MB/s 4K sync write (beats default `row` on all 3 tests).
+  - **`noop`:** 156 MB/s seq write, **196 MB/s** seq read (+14.6% over `row`), 98 MB/s 4K sync write.
+  - **`row` (default):** 159 MB/s seq write, 171 MB/s seq read, 95 MB/s 4K sync write.
+  - **`zen`:** 161 MB/s seq write, 169 MB/s seq read, 96 MB/s 4K sync write.
+  - **`cfq`:** 156 MB/s seq write, 171 MB/s seq read, 96 MB/s 4K sync write.
 
 ---
 
