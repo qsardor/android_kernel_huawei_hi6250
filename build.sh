@@ -195,6 +195,8 @@ verify_invariants() {
     require_y     "CONFIG_LOG_EXCEPTION"
     # Invariant 6: Huawei prebuilt .S block blobs require DEBUG_SPINLOCK spinlock_t ABI
     require_y     "CONFIG_DEBUG_SPINLOCK"
+    # Invariant 7: Linux 4.9 lz4hc ZRAM backend fails decompression (err=-22)
+    require_not_y "CONFIG_CRYPTO_LZ4HC"
 
     if [ "$failed" -ne 0 ]; then
         log_error "Aborting build due to Kirin 659 invariant violation(s)."
