@@ -84,7 +84,7 @@ Upstream generic KernelSU relies on GKI tracepoints and dynamic kprobes. On Kiri
    ```
 
 ### 3.2 The Ultra-Legacy LSM Manual Hooking Solution
-This kernel uses downstream **Ultra-Legacy LSM Hooking** (`CONFIG_KSU_MANUAL_HOOK=y`):
+This kernel uses downstream **Ultra-Legacy LSM Hooking** (`CONFIG_KSU_LSM_SECURITY_HOOKS=y`):
 * Directly intercepts `ops->bprm_set_creds` and `ops->file_permission` in the active LSM table.
 * Injects KernelSU rules **only after** second-stage init successfully loads `plat_sepolicy.cil`.
 * Adapts `ebitmap_init` in `drivers/kernelsu/core/sepolicy.c` to accept Huawei's required second parameter:
@@ -146,7 +146,7 @@ This kernel integrates **SusFS 1.5.5** alongside KernelSU-Next v3.4.2 to provide
 
 ## 🔍 5. Undocumented Hardware Bugs Discovered & Stripped
 
-During exhaustive live profiling of running Kirin 659 hardware, four hidden flaws were identified and surgically eliminated:
+During exhaustive live profiling of running Kirin 659 hardware, hidden flaws were identified and surgically eliminated:
 
 ### 5.1 The Wi-Fi Wakelock Printk Storm (`drivers/connectivity/hisi/`)
 * **The Bug:** In `drivers/connectivity/hisi/platform/pm/plat_pm_wlan.c`, debug print statements were left active:
@@ -169,8 +169,7 @@ During exhaustive live profiling of running Kirin 659 hardware, four hidden flaw
 * **The Fix:** Disabled `CONFIG_HUAWEI_BFM`, `CONFIG_HW_BFMR_HISI`, and `CONFIG_USE_BOOTFAIL_RECOVERY_SOLUTION` in `phenix_defconfig` (all three must be unset to prevent `bfm_process_upp` from writing `/splash2/reliability/boot_fail/`).
 
 ### 5.4 2GB LZ4 ZRAM Optimization
-Stock GSIs run without swap (`cat /proc/swaps` ->
-ightarrow-> 0 kB). On 3GB/4GB Kirin devices, Android 11+ Low Memory Killer aggressively kills background apps. Initializing 2GB LZ4 ZRAM eliminates LMK thrashing:
+Stock GSIs run without swap (`cat /proc/swaps` -> 0 kB). On 3GB/4GB Kirin devices, Android 11+ Low Memory Killer aggressively kills background apps. Initializing 2GB LZ4 ZRAM eliminates LMK thrashing:
 ```bash
 echo lz4 > /sys/block/zram0/comp_algorithm
 echo 2147483648 > /sys/block/zram0/disksize
@@ -231,9 +230,9 @@ adb shell "su -c 'mount -o remount,rw / && ln -sf /system/bin/sh /system/bin/su'
 
 ### 8.1 Dual-Track Build Pipeline (Local Verification + Cloud CI)
 Following Axiom 21 (The Live-Test Mandate), code is compiled and tested locally on connected hardware before any remote push. Once verified, GitHub Actions (`.github/workflows/main.yml`) provides reproducible cloud releases:
-* Generates standalone Fastboot images (`Phenix_KSU-permissive.img`, `Phenix_KSU-v3.4.2-FullPackage.img`).
+* Generates standalone Fastboot images (`Phenix_KSU-permissive-YYYYMMDD-<sha>.img`, `Phenix_KSU-v3.4.2-YYYYMMDD-<sha>.zip`).
 * Generates TWRP / OrangeFox recovery flashable zips via **AnyKernel3** targeting `/dev/block/bootdevice/by-name/kernel`.
-* ARM GCC 8.3 toolchain auto-cached via `actions/cache@v6`.
+* ARM GCC 8.3 toolchain auto-cached via `actions/cache@v4` on `ubuntu-24.04`, delegating directly to `./build.sh --ci` (pinned AnyKernel3 commit SHA + KSU APK SHA256 verification).
 * `ccache` compiler caching reduces cloud build time to ~3 minutes.
 * Assembles flashable permissive/enforcing boot images with exact Kirin offsets.
 * Bundles matching KernelSU-Next Manager APK and SHA256 checksums into GitHub Releases.
@@ -287,14 +286,15 @@ fastboot reboot
 
 ## 🤖 10. AI Agent & Automated Assistant Protocol (Hard Invariants)
 
-When assisting developers, compiling, or modifying this repository, AI coding assistants (Antigravity, Claude Code, Cursor, Copilot) **MUST strictly obey the following 6 laws**:
+When assisting developers, compiling, or modifying this repository, AI coding assistants (Antigravity, Claude Code, Cursor, Copilot) **MUST strictly obey the following 7 laws**:
 
 1. **The Partition Mandate:** ALWAYS flash to partition `kernel` (`fastboot flash kernel <image.img>`). NEVER advise flashing to `boot`.
 2. **The Fastboot Mandate:** NEVER instruct users to flash via TWRP terminal `dd`. Doing so breaks the BCB and creates an eRecovery bootloop. Fastboot Mode is mandatory.
 3. **LSM Manual Hooking Invariant:** Kirin 659 lacks GKI tracepoints. Do NOT enable `CONFIG_KPROBES` for KernelSU or try to backport generic upstream GKI hooks. LSM manual hooks (`ops->bprm_set_creds`, `ops->file_permission`) are the ONLY safe mechanism.
 4. **The `pmalloc` Security Law:** SELinux tables reside in `pmalloc(selinux_pool)`. NEVER call `krealloc` or `kvfree` on security tables.
 5. **UAPI 5 & Version Tag ioctl Mandate:** Keep `KERNEL_SU_UAPI_VERSION 5` and ioctls `98` (`Manual`) and `99` (`v3.4.2`) intact in `supercall.h` and `dispatch.c` to prevent manager update warnings.
-6. **The Dual-Track & Anti-Premature-Push Mandate (Axioms 21-22):** NEVER push untested kernel code or configs directly to GitHub. Developers and AI assistants must compile locally (e.g. in WSL2), flash the resulting image directly to the physical Kirin 659 device via Fastboot (`fastboot flash kernel`), verify boot completion (`sys.boot_completed = 1`), test CPU frequency scaling and root concurrency, and only THEN commit and push to GitHub for cloud CI release packaging.
+6. **Prebuilt `.S` Spinlock ABI Law:** Keep `CONFIG_DEBUG_SPINLOCK=y` (required by Huawei pre-assembled `block/hisi-blk-*.S` & `block/hisi_freq_ctl.S` blobs), and keep `CONFIG_HW_NETFILTER_MODULE` disabled.
+7. **The Dual-Track & Anti-Premature-Push Mandate (Axioms 21-22):** NEVER push untested kernel code or configs directly to GitHub. Developers and AI assistants must compile locally (e.g. in WSL2), flash the resulting image directly to the physical Kirin 659 device via Fastboot (`fastboot flash kernel`), verify boot completion (`sys.boot_completed = 1`), test CPU frequency scaling and root concurrency, and only THEN commit and push to GitHub for cloud CI release packaging.
 
 ---
 

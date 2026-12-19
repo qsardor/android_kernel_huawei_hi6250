@@ -10,7 +10,7 @@ Production-grade Linux 4.9.337 kernel with in-tree KernelSU-Next for Huawei Kiri
 [![Metamodule](https://img.shields.io/badge/Metamodule-Hybrid%20Mount-orange.svg)]()
 [![Post-Mortem](https://img.shields.io/badge/Documentation-Post--Mortem%20%26%20Traps-success.svg)](POSTMORTEM.md)
 [![Survival Guide](https://img.shields.io/badge/Architecture-Survival%20Guide-blueviolet.svg)](docs/KIRIN659_SURVIVAL_GUIDE.md)
-[![License](https://img.shields.io/badge/License-GPL%20v2-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPL%20v2-green.svg)](COPYING)
 
 <p align="center">
   <img src="./docs/ksu_working.png" width="340" alt="KernelSU-Next v3.4.2 Working on Huawei P20 Lite" />
@@ -20,28 +20,28 @@ Production-grade Linux 4.9.337 kernel with in-tree KernelSU-Next for Huawei Kiri
 
 ## 🎯 The "Why"
 
-Standard upstream KernelSU dropped support for legacy non-GKI Linux 4.9 kernels, while generic KernelSU-Next v3.4.0+ GKI kprobes break Huawei Kirin SELinux memory architecture (`pmalloc`). 
+Standard upstream KernelSU dropped support for legacy non-GKI Linux 4.9 kernels, while generic KernelSU-Next v3.4.0+ GKI kprobes break Huawei Kirin SELinux memory architecture (`pmalloc`).
 
 This project provides a fully patched, battery-optimized Linux 4.9.337 kernel with in-tree **KernelSU-Next v3.4.2 (33355)** featuring:
 * **UAPI Version 5 & Version Tag ioctls (98 & 99):** Eliminates the legacy "Kernel update required" card in the official KernelSU-Next Manager.
-* **Ultra-Legacy LSM Manual Hooking:** Intercepts `ops->bprm_set_creds` and `ops->file_permission` directly in the LSM table without kprobe instability.
+* **Ultra-Legacy LSM Manual Hooking (`CONFIG_KSU_LSM_SECURITY_HOOKS=y`):** Intercepts `ops->bprm_set_creds` and `ops->file_permission` directly in the LSM table without kprobe instability.
 * **Full Metamodule & Zygisk Support:** Out-of-the-box compatibility with **Hybrid Mount** (OverlayFS 6.2.3 backport) and **BreZygisk**.
-* **Native SusFS 1.5.5 Stealth:** Full kernel-level hiding for KernelSU mounts, suspicious paths, open-redirects, and kstat spoofing to bypass Play Integrity (MEETS_DEVICE_INTEGRITY / STRONG) and banking apps.
-* **Dual Flashing Architecture:** Supports both raw Fastboot partition flashing (`fastboot flash kernel`) and on-device **AnyKernel3** recovery zip installation (TWRP / OrangeFox / Kernel Flasher).
-* **Enterprise Networking & Battery Optimization:** Google BBR TCP congestion control, battery-optimized interactive CPU governor (idle @ 480 MHz), and stripped OASES/BFM telemetry for Android 8 through Android 14+ GSIs.
+* **Native SusFS 1.5.5 Stealth:** Kernel-level hiding for KernelSU mounts, suspicious paths, open-redirects, and kstat spoofing (`CONFIG_KSU_SUSFS_ENABLE_LOG=n` in production to keep `dmesg` clean).
+* **Dual Flashing Architecture:** Supports both raw Fastboot partition flashing (`fastboot flash kernel`) and pinned **AnyKernel3** recovery zip installation (TWRP / OrangeFox / Kernel Flasher).
+* **Modernized Networking & Battery Optimization:** Google BBR + FQ pacing, native ARM64 eBPF JIT (`CONFIG_BPF_JIT=y`, `CONFIG_BPF_JIT_ALWAYS_ON=y`), `CRYPTO_CHACHA20POLY1305=y`, battery-optimized `interactive` CPU governor (idle @ 480 MHz), silenced watchdog/Wi-Fi `printk` storms, and stripped OASES/BFM/HW_NETFILTER telemetry.
 
 ---
 
 ## 📖 Technical Documentation & Engineering Post-Mortem
 
-* 📑 **[POSTMORTEM.md](POSTMORTEM.md):** The comprehensive post-mortem detailing all 12 critical errors, hardware traps (Fastboot partition split, BCB recovery loops, SELinux `pmalloc` crashes, `schedutil` battery drain), and empirical solutions discovered during Kirin 659 development.
-* 🛠️ **[KIRIN659_SURVIVAL_GUIDE.md](docs/KIRIN659_SURVIVAL_GUIDE.md):** The authoritative technical architecture manual, covering memory offsets, partition structures, AnyKernel3 configs, and AI agent invariants.
+* 📑 **[POSTMORTEM.md](POSTMORTEM.md):** Comprehensive post-mortem detailing all 14 critical errors, hardware traps (Fastboot partition split, BCB recovery loops, SELinux `pmalloc` crashes, `schedutil` battery drain, prebuilt `.S` `DEBUG_SPINLOCK` ABI), and empirical solutions discovered during Kirin 659 development.
+* 🛠️ **[KIRIN659_SURVIVAL_GUIDE.md](docs/KIRIN659_SURVIVAL_GUIDE.md):** Authoritative technical architecture manual covering memory offsets, partition structures, AnyKernel3 configs, and AI agent invariants.
 
 ---
 
 ## 📱 Device Compatibility
 
-Tested and confirmed on **Huawei P20 Lite (`ANE-LX1` / `ANE-L21`)** running **Iceows Android 11 GSI (`treble_arm64_bvZ`)**. Fully compatible with all Hi6250 platforms:
+Tested and confirmed on **Huawei P20 Lite (`ANE-LX1` / `ANE-L21`)** running **LeaOS / Iceows Android 11 GSI (`treble_arm64_bvZ`)**. Compatible with Hi6250 platforms:
 
 | Model Codename | Marketing Name | Platform / SoC |
 | :--- | :--- | :--- |
@@ -59,15 +59,13 @@ Tested and confirmed on **Huawei P20 Lite (`ANE-LX1` / `ANE-L21`)** running **Ic
 > [!TIP]
 > **No Local Build Environment Required:** Compiling Linux kernels locally requires 8+ GB of disk space (toolchain + intermediate `.o` object tree). You do **NOT** need to build locally.
 
-Every push or manual dispatch triggers the **GitHub Actions Automated Pipeline**:
-1. Automatically sets up the validated ARM GCC 8.3 toolchain in the cloud.
-2. Compiles `phenix_defconfig` with `-j$(nproc)` in ~4 minutes.
-3. Packages both `permissive` and `enforcing` boot images with Kirin 659 memory offsets (`--base 0x00478000`).
-4. Bundles the latest matching **KernelSU-Next v3.4.2 Manager APK** and flasher scripts into a flashable `.zip` artifact.
+Every push or manual dispatch triggers `.github/workflows/main.yml` on **`ubuntu-24.04`**, which delegates directly to `./build.sh --ci` (single source of truth):
+1. Uses the validated ARM GCC 8.3 toolchain with `ccache` caching.
+2. Enforces all Kirin 659 kernel invariants before compilation.
+3. Packages both `permissive` and `enforcing` boot images with exact Kirin 659 memory offsets (`--base 0x00478000`) and ISO `YYYYMMDD-<git-sha>` tags.
+4. Pins **AnyKernel3** to a verified commit SHA and checks the SHA256 of the matching **KernelSU-Next v3.4.2 Manager APK**.
 
-👉 **To trigger a build:** Go to the [Actions tab](https://github.com/qsardor/android_kernel_huawei_hi6250/actions) $
-ightarrow$ **Build Phenix Kernel (Hi6250)** $
-ightarrow$ **Run workflow**.
+👉 **To trigger a build:** Go to the [Actions tab](https://github.com/qsardor/android_kernel_huawei_hi6250/actions) → **Build Phenix Kernel (Hi6250)** → **Run workflow**.
 
 ---
 
@@ -76,7 +74,7 @@ ightarrow$ **Run workflow**.
 > [!CAUTION]
 > **NEVER FLASH VIA TWRP TERMINAL (`dd`) OR RECOVERY:**
 > TWRP on Kirin 659 has broken reboot handlers and cannot clear the Bootloader Control Block (BCB). Flashing via `dd` directly to `/dev/block/.../by-name/kernel` bypasses bootloader state registration and traps the phone in a permanent **eRecovery (`4.9.148`) / TWRP loop**.
-> 
+>
 > **You MUST flash strictly via Fastboot Mode to the `kernel` partition.**
 
 ### 1. Enter Fastboot Mode (Hardware Key Combo)
@@ -88,12 +86,11 @@ ightarrow$ **Run workflow**.
 
 ### 2. Flash Kernel Image
 ```bash
-# Windows (Automated)
+# Windows (Automated, picks newest image)
 flash.bat
 
-# Linux / WSL / macOS
-fastboot flash kernel Phenix_KSU-permissive-*.img
-fastboot reboot
+# Linux / WSL / macOS (supports --permissive | --enforcing, verifies SHA256)
+./flash.sh
 ```
 
 ---
@@ -107,8 +104,8 @@ In our kernel tree (`drivers/kernelsu/supercall/dispatch.c` and `include/uapi/su
 * Added ioctl `98` (`KSU_IOCTL_GET_HOOK_MODE`): returns `"Manual"`.
 * Added ioctl `99` (`KSU_IOCTL_GET_VERSION_TAG`): returns `"v3.4.2"`.
 
-This results in a clean, fully verified status card:
-* **Status:** `😊 Working`
+This results in a clean, verified status card:
+* **Status:** `Working`
 * **Badge:** `BUILT-IN (LEGACY)`
 * **Version:** `v3.4.2 (33355-5)`
 * **Hook mode:** `Manual`
@@ -121,17 +118,21 @@ Phhusson-based Treble GSIs (Iceows, AndyCGYan, Lineage GSI) place PHH `su` at `/
 ```bash
 adb shell "su -c 'mount -o remount,rw / && ln -sf /system/bin/sh /system/bin/su'"
 ```
-*(See [Section 6 of the Survival Guide](./docs/KIRIN659_SURVIVAL_GUIDE.md#6-gsi-treble-superuser-routing--app-root-compatibility) for technical breakdown).*
+*(See [Section 7 of the Survival Guide](./docs/KIRIN659_SURVIVAL_GUIDE.md#7-gsi-treble-superuser-routing-su---sh) for technical breakdown).*
 
 ---
 
 ## ⚡ Quick Start: Local Build (Optional)
 
+Use a Linux ext4 filesystem (e.g., WSL2 home directory) to avoid NTFS case-collision issues on `netfilter` / `aux.c`:
+
 ```bash
 git clone https://github.com/qsardor/android_kernel_huawei_hi6250.git
 cd android_kernel_huawei_hi6250
 chmod +x build.sh
-./build.sh
+./build.sh --check-config   # Verify Kirin 659 invariants only
+./build.sh --fast           # Incremental permissive .img build
+./build.sh                  # Full release package matching CI
 ```
 
 To clean up intermediate build objects and reclaim ~7 GB disk space:
@@ -155,13 +156,12 @@ If you ever need to restore stock firmware:
 
 ## 📖 In-Depth Documentation
 
-For the full architectural deep dive, bootloop autopsy, and recovery runbook:
-* **[HiSilicon Kirin 659 Master Architecture & Engineering Guide](./docs/KIRIN659_SURVIVAL_GUIDE.md)**: Exhaustive breakdown of Huawei's dual-kernel partition layout, KernelSU-Next v3.4.2 implementation, stripped hardware bloat, emergency recovery, and strict AI Agent invariants.
+* **[HiSilicon Kirin 659 Master Architecture & Engineering Guide](./docs/KIRIN659_SURVIVAL_GUIDE.md):** Full breakdown of Huawei's dual-kernel partition layout, KernelSU-Next v3.4.2 implementation, stripped hardware bloat, emergency recovery, and strict AI Agent invariants.
 
 ---
 
 ## 👤 Credits & Authorship
 
-Created by Antigravity & Q.S@RDOR.
+Created by Q.S@RDOR & contributors.
 
-Licensed under the **GNU General Public License v2 (GPL-2.0)**.
+Licensed under the **GNU General Public License v2 (GPL-2.0)**. See [COPYING](COPYING).

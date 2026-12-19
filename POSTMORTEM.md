@@ -32,6 +32,7 @@ This document serves as the **definitive, empirical engineering post-mortem**. I
 | **11** | **Treble GSI Root Path Mismatch** | Android Root Routing | Apps report "Not Rooted" | PHH GSIs place su at `/system/xbin/su`, while KernelSU intercepts `/system/bin/su`. |
 | **12** | **Premature Cloud Push Trap** | Engineering Methodology | Regressions in remote tree | Relying on static compile or GitHub Actions CI without prior local on-device hardware verification. |
 | **13** | **WireGuard `zx2c4` Reset Trap** | Build / Network | `net/wireguard/Kconfig` missing | `git.zx2c4.com` resets TLS connections; build fails unless a GitHub mirror fallback is configured. |
+| **14** | **Prebuilt `.S` `DEBUG_SPINLOCK` ABI Trap** | Linker / Vendor Blobs | `undefined reference to __raw_spin_lock_init` | Huawei's closed-source pre-assembled `.S` block blobs (`hisi-blk-*.S`, `hisi_freq_ctl.S`) require `CONFIG_DEBUG_SPINLOCK=y` ABI. |
 
 ---
 
@@ -372,6 +373,33 @@ net/Kconfig:86: can't open file "net/wireguard/Kconfig"
 
 #### ✅ The Fix
 Updated `scripts/fetch-latest-wireguard.sh` to automatically fall back to the official GitHub mirror (`https://github.com/WireGuard/wireguard-linux-compat/archive/refs/tags/v$VERSION.tar.gz`) whenever `git.zx2c4.com` fails.
+
+---
+
+
+---
+
+### Incident 14: The Closed-Source `.S` `CONFIG_DEBUG_SPINLOCK` ABI Trap
+
+#### The Error
+Disabling `CONFIG_DEBUG_SPINLOCK` in `phenix_defconfig` to eliminate production spinlock overhead caused `vmlinux` link failures:
+```text
+drivers/huawei_platform/net/hw_netfilter/nf_ad_filter.c:459: undefined reference to `__raw_spin_lock_init'
+block/hisi-blk-latency.c:426: undefined reference to `__raw_spin_lock_init'
+block/hisi-blk-iosched-ufs-mq.c:1741: undefined reference to `__raw_spin_lock_init'
+block/hisi_freq_ctl.c:421: more undefined references to `__raw_spin_lock_init' follow
+```
+
+#### Root Cause Analysis
+Huawei ships several core vendor drivers as pre-assembled `.S` assembly files compiled against their original CI kernel config with `CONFIG_DEBUG_SPINLOCK=y`.
+* `drivers/huawei_platform/net/hw_netfilter/*.S` can be safely removed by disabling `CONFIG_HW_NETFILTER_MODULE`.
+* `block/hisi-blk-latency.S`, `block/hisi-blk-iosched-ufs-mq.S`, and `block/hisi_freq_ctl.S` are core block/storage drivers that directly call `__raw_spin_lock_init` and assume the `DEBUG_SPINLOCK` `spinlock_t` layout.
+
+#### The Fix
+1. Disabled `# CONFIG_HW_NETFILTER_MODULE is not set` (legacy EMUI ad/download filter bloat).
+2. Kept `CONFIG_DEBUG_SPINLOCK=y` and enforced it as a non-negotiable invariant in `./build.sh --check-config`.
+3. Silenced watchdog `printk` spam (`drivers/watchdog/hisi_sp805_wdt.c` `dev_info` -> `dev_dbg`, `kernel/huawei_init_watchdog.c` `pr_info` -> `pr_info_once`), cutting live `dmesg` watchdog noise from **312 lines to 1 line**.
+4. Enabled native ARM64 eBPF JIT (`CONFIG_BPF_JIT=y`, `CONFIG_BPF_JIT_ALWAYS_ON=y`) and `CONFIG_CRYPTO_CHACHA20POLY1305=y`, verified live on device (`bpf_jit=1`).
 
 ---
 
