@@ -8,7 +8,7 @@ This repository builds **Linux 4.9.337-Phenix** with in-tree **KernelSU-Next v3.
 
 | Path | Purpose |
 | :--- | :--- |
-| `arch/arm64/configs/phenix_defconfig` | Canonical kernel config (`interactive` default, BBR default, ARM64 eBPF JIT enabled, `CONFIG_DEBUG_SPINLOCK=y` ABI kept, BFM/OASES/HW_NETFILTER disabled, KSU + SusFS enabled). |
+| `arch/arm64/configs/phenix_defconfig` | Canonical kernel config (`interactive` default, BBR default, ARM64 eBPF JIT enabled, `CONFIG_HISI_BLK=n, CONFIG_HISI_BLOCK_FREQUENCE_CONTROL=n, CONFIG_DEBUG_SPINLOCK=n, CONFIG_DEFAULT_DEADLINE=y (Zero-Blob)` ABI kept, BFM/OASES/HW_NETFILTER disabled, KSU + SusFS enabled). |
 | `drivers/kernelsu/` | In-tree KernelSU-Next v3.4.2 (`KERNEL_SU_UAPI_VERSION=5`, LSM security hooks, ioctls 98 & 99). |
 | `fs/susfs.c` & `include/linux/susfs*.h` | SusFS v1.5.5 non-GKI Linux 4.9 backport (`prctl(0xDEADBEEF)` bridge; `CONFIG_KSU_SUSFS_ENABLE_LOG=n` in production). |
 | `drivers/connectivity/hisi/platform/pm/plat_pm_wlan.c` | Hi1102 Wi-Fi PM driver (wakelock `OAL_IO_PRINT` spam silenced at lines 752, 1174, 1442). |
@@ -32,6 +32,6 @@ This repository builds **Linux 4.9.337-Phenix** with in-tree **KernelSU-Next v3.
 3. **CPU Governor Law:** Keep `CONFIG_CPU_FREQ_DEFAULT_GOV_INTERACTIVE=y` and `CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=n`. `schedutil` triggers `SCHED_CPUFREQ_RT_DL` max-clock locking (1.71 GHz / 2.36 GHz) on Android 11+ Treble GSIs.
 4. **Telemetry & Flash Wear Ban:** Keep `CONFIG_HUAWEI_BFM`, `CONFIG_HW_BFMR_HISI`, `CONFIG_USE_BOOTFAIL_RECOVERY_SOLUTION`, `CONFIG_OASES`, `CONFIG_HUAWEI_KSTATE`, `CONFIG_HWLOG_KERNEL`, and `CONFIG_HW_NETFILTER_MODULE` disabled (keep `CONFIG_LOG_EXCEPTION=y`).
 5. **Dual-Track Live-Test Mandate:** Never push untested kernel or defconfig changes to `main`. Compile in a clean Linux ext4 worktree (e.g., WSL2 `/root/hi6250_work/android_kernel_huawei_hi6250`), flash via Fastboot to physical hardware, run `tools/diagnostics/verify_device.sh`, and only push after hardware verification passes.
-6. **Prebuilt `.S` Spinlock ABI Law:** Keep `CONFIG_DEBUG_SPINLOCK=y`. Huawei's pre-assembled block blobs (`block/hisi-blk-latency.S`, `block/hisi-blk-iosched-ufs-mq.S`, `block/hisi_freq_ctl.S`) depend on the `CONFIG_DEBUG_SPINLOCK=y` `spinlock_t` ABI and `__raw_spin_lock_init`.
+6. **Zero-Blob & Spinlock Law:** Keep `CONFIG_HISI_BLK=n`, `CONFIG_HISI_BLOCK_FREQUENCE_CONTROL=n`, `CONFIG_DEBUG_SPINLOCK=n`, and `CONFIG_DEFAULT_DEADLINE=y`. All 11 Huawei pre-assembled `.S` block/bkops/freq_ctl blobs are eliminated (with C guards in `blkdev.h`, `partition-generic.c`, `dm-row.c`, `direct-io.c`, `f2fs/data.c`), allowing `CONFIG_DEBUG_SPINLOCK=n` for lower runtime overhead and faster eMMC I/O.
 7. **ZRAM `lz4hc` Ban:** Keep `CONFIG_CRYPTO_LZ4HC=n` (Linux 4.9 `lib/lz4/lz4hc_compress.c` fails ZRAM decompression with `err=-22` / `Buffer I/O error` on real ELF pages; use `lz4` or `zstd`).
 8. **Engine-First Scope:** Deliver a clean, bug-free kernel engine. Userspace tweaks belong in KernelSU modules or `/data/adb/service.d/`, not kernel bloat.

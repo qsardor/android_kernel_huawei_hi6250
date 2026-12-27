@@ -1189,7 +1189,9 @@ do {								\
 } while (0)
 #endif
 
+#ifdef CONFIG_HISI_BLK
 extern void blk_queue_dump_register(struct request_queue *q, lld_dump_status_fn func);
+#endif
 extern int blk_register_queue(struct gendisk *disk);
 extern void blk_unregister_queue(struct gendisk *disk);
 extern blk_qc_t generic_make_request(struct bio *bio);
@@ -2191,7 +2193,9 @@ blk_update_latency_hist(struct io_latency_state *s, u_int64_t delta_us)
 ssize_t blk_latency_hist_show(const char* name, struct io_latency_state *s,
 		char *buf, int buf_size);
 #ifdef CONFIG_HISI_BLK
+#ifdef CONFIG_HISI_BLK
 extern void blk_queue_dump_register(struct request_queue *q, lld_dump_status_fn func);
+#endif
 extern void blk_mq_tagset_dump_register(struct blk_mq_tag_set *tag_set, lld_dump_status_fn func);
 extern void blk_mq_tagset_latency_warning_set(struct blk_mq_tag_set *tag_set, unsigned int warning_threshold_ms);
 extern void blk_queue_latency_warning_set(struct request_queue *q, unsigned int warning_threshold_ms);
@@ -2225,9 +2229,11 @@ extern unsigned char bio_get_streamid(struct bio *bio);
 extern unsigned char req_get_streamid(struct request *req);
 extern void blk_lld_idle_notify(struct blk_dev_lld *lld);
 #else
+struct blk_busy_idle_nb;
+struct blk_dev_lld;
 static inline void blk_queue_dump_register(struct request_queue *q, lld_dump_status_fn func) {}
 static inline void blk_mq_tagset_dump_register(struct blk_mq_tag_set *tag_set, lld_dump_status_fn func){}
-static inline void blk_mq_tagset_latency_warning_set(struct blk_mq_tag_set *tag_set, unsigned int warning_threshold_ms);
+static inline void blk_mq_tagset_latency_warning_set(struct blk_mq_tag_set *tag_set, unsigned int warning_threshold_ms) {}
 static inline void blk_queue_latency_warning_set(struct request_queue *q, unsigned int warning_threshold_ms){}
 static inline void blk_mq_tagset_latency_statistic_set(struct blk_mq_tag_set *tag_set){}
 static inline void blk_queue_latency_statistic_set(struct request_queue *q){}
@@ -2254,9 +2260,9 @@ static inline int blk_queue_flush_async_support(struct request_queue *q){ return
 static inline void blk_mq_tagset_ufs_mq_iosched_enable(struct blk_mq_tag_set *tag_set, int enable){}
 static inline void blk_power_off_flush(int emergency){}
 static inline void blk_generic_freeze(void *freeze_obj, enum blk_freeze_obj_type type, bool freeze){};
-static void bio_set_streamid(struct bio *bio, unsigned char id){};
-static unsigned char bio_get_streamid(struct bio *bio){return 0;}
-static unsigned char req_get_streamid(struct request *req){return 0;}
+static inline void bio_set_streamid(struct bio *bio, unsigned char id){};
+static inline unsigned char bio_get_streamid(struct bio *bio){return 0;}
+static inline unsigned char req_get_streamid(struct request *req){return 0;}
 static inline void blk_lld_idle_notify(struct blk_dev_lld *lld){}
 #endif
 

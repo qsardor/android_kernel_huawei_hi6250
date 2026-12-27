@@ -1,3 +1,6 @@
+#ifdef CONFIG_KSU_SUSFS
+extern void susfs_try_umount_all(uid_t uid);
+#endif
 static bool ksu_kernel_umount_enabled __read_mostly = true;
 
 static int kernel_umount_feature_get(u64 *value)

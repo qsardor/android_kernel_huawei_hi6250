@@ -403,7 +403,7 @@ static inline void dio_bio_submit(struct dio *dio, struct dio_submit *sdio)
 {
 	struct bio *bio = sdio->bio;
 	unsigned long flags;
-#ifdef CONFIG_FS_ENCRYPTION
+#if defined(CONFIG_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	struct inode *inode = dio->inode;
 
 	if (fscrypt_has_encryption_key(inode) && S_ISREG(inode->i_mode) &&

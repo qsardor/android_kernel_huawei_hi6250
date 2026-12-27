@@ -242,7 +242,7 @@ static struct bio *__bio_alloc(struct f2fs_sb_info *sbi, block_t blk_addr,
 	f2fs_target_device(sbi, blk_addr, bio);
 	bio->bi_end_io = is_read ? f2fs_read_end_io : f2fs_write_end_io;
 	bio->bi_private = is_read ? NULL : sbi;
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	bio->hisi_bio.ci_key = NULL;
 	bio->hisi_bio.ci_key_len = 0;
 	bio->hisi_bio.ci_key_index = -1;
@@ -469,7 +469,7 @@ int f2fs_submit_page_bio(struct f2fs_io_info *fio)
 	/* Allocate a new bio */
 	bio = __bio_alloc(fio->sbi, fio->new_blkaddr, 1, is_read_io(fio->op));
 
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	if (fio->ci_key) {
 		bio->hisi_bio.ci_key = fio->ci_key;
 		bio->hisi_bio.ci_key_len = fio->ci_key_len;
@@ -532,7 +532,7 @@ next:
 	    (io->fio.op != fio->op || io->fio.op_flags != fio->op_flags) ||
 			!__same_bdev(sbi, fio->new_blkaddr, io->bio)))
 		__submit_merged_bio(io);
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	else if ((io->bio) && ((io->bio->hisi_bio.ci_key != fio->ci_key) ||
 				(io->bio->hisi_bio.ci_key_len != fio->ci_key_len) ||
 				(fio->ci_key &&	io->last_index_in_bio !=
@@ -567,7 +567,7 @@ alloc_new:
 			io->bio->bi_opf |= REQ_NOMERGE;
 
 		io->fio = *fio;
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 		io->bio->hisi_bio.ci_key = fio->ci_key;
 		io->bio->hisi_bio.ci_key_len = fio->ci_key_len;
 		io->bio->hisi_bio.ci_key_index = fio->ci_key_index;
@@ -576,7 +576,7 @@ alloc_new:
 #endif
 	}
 
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	f2fs_bug_on(sbi, (io->bio->hisi_bio.ci_key != fio->ci_key) ||
 			(io->bio->hisi_bio.ci_key_len != fio->ci_key_len));
 #endif
@@ -593,7 +593,7 @@ alloc_new:
 	}
 
 	io->last_block_in_bio = fio->new_blkaddr;
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	io->last_index_in_bio = bio_page->index;
 #endif
 	f2fs_trace_ios(fio, 0);
@@ -640,7 +640,7 @@ static struct bio *f2fs_grab_read_bio(struct inode *inode, block_t blkaddr,
 	bio->bi_end_io = f2fs_read_end_io;
 	bio->bi_private = ctx;
 	bio_set_op_attrs(bio, REQ_OP_READ, 0);
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	if (need_key) {
 		bio->hisi_bio.ci_key = fscrypt_ci_key(inode);
 		bio->hisi_bio.ci_key_len = fscrypt_ci_key_len(inode);
@@ -1621,7 +1621,7 @@ retry_encrypt:
 		if (!fscrypt_has_encryption_key(inode)) {
 			return -ENOKEY;
 		}
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	fio->ci_key = fscrypt_ci_key(inode);
 	fio->ci_key_len = fscrypt_ci_key_len(inode);
 	fio->ci_key_index = fscrypt_ci_key_index(inode);

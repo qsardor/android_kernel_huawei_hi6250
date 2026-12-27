@@ -32,7 +32,9 @@ QDISC=$(adb_get "sysctl -n net.core.default_qdisc")
 TCP_CC=$(adb_get "sysctl -n net.ipv4.tcp_congestion_control")
 BPF_JIT=$(adb_get "cat /proc/sys/net/core/bpf_jit_enable 2>/dev/null || echo disabled")
 ZRAM_ALG=$(adb_get "cat /sys/block/zram0/comp_algorithm")
-ZRAM_ACTIVE=$(adb_get "grep -c '/dev/block/zram0' /proc/swaps || true")
+ZRAM_ACTIVE=
+IO_SCHED=unknown"
+IO_SCHED=unknown"$(adb_get "grep -c '/dev/block/zram0' /proc/swaps || true")
 CAP=$(adb_get "cat /sys/class/power_supply/Battery/capacity")
 CUR=$(adb_get "cat /sys/class/power_supply/Battery/current_now")
 TEMP_RAW=$(adb_get "cat /sys/class/power_supply/Battery/temp")
@@ -52,6 +54,7 @@ echo "[*] SELinux        : ${SELINUX}"
 echo "[*] Governors      : LITTLE=${GOV_L} (${FREQ_L}/${MAX_L} kHz) | BIG=${GOV_B} (${FREQ_B}/${MAX_B} kHz)"
 echo "[*] Network        : qdisc=${QDISC} | tcp=${TCP_CC} | bpf_jit=${BPF_JIT}"
 echo "[*] ZRAM           : active=${ZRAM_ACTIVE} | algos=${ZRAM_ALG}"
+echo "    eMMC I/O       : "
 echo "[*] Battery        : ${CAP}% (${CUR} mA, ${TEMP_C} C)"
 echo "[*] KernelSU       : uid=${ROOT_UID} | ${KSUD_VER} | susfs_cfg=${SUSFS_CFG}"
 echo "[*] dmesg Noise    : legacy=${LEGACY_NOISE} (exp 0) | watchdog=${WDT_NOISE}"

@@ -434,6 +434,21 @@ Although `lz4hc` is exposed in `/sys/block/zram0/comp_algorithm`, the Linux 4.9.
 
 ---
 
+### Incident 16: Zero-Blob Elimination, Deep Debug Stripping & Flash-Era Code Audit (2026-12-27)
+
+#### Breakthrough — Eliminating All 11 Prebuilt `.S` Block Blobs
+Previously, Huawei's 11 pre-assembled `.S` block/bkops/freq_ctl blobs (`block/hisi-blk-*.S`, `block/hisi_freq_ctl.S`) forced `CONFIG_DEBUG_SPINLOCK=y` due to their hardcoded `spinlock_t` struct layout. By disabling `CONFIG_HISI_BLK`, `CONFIG_HISI_BK_OPS`, `CONFIG_HISI_MMC_MANUAL_BKOPS`, and `CONFIG_HISI_BLOCK_FREQUENCE_CONTROL` — and adding `#ifdef CONFIG_HISI_BLK` guards in 5 C files (`include/linux/blkdev.h`, `block/partition-generic.c`, `drivers/storage_rofa/storage_row/dm-row.c`, `fs/direct-io.c`, `fs/f2fs/data.c`) — the kernel compiles cleanly with **0 prebuilt `.S` blobs** and `CONFIG_DEBUG_SPINLOCK=n`.
+
+- **Empirical A/B Verification (Live `9WVDU18613005360`, Zero-Blob `#6` + `deadline` + `512 KB` read-ahead):** **189 MB/s cold read / 173 MB/s fsync write** (beating the prior blob kernel's 184 MB/s R / 169 MB/s W).
+- **Deep Config Modernization (`#9`, Hardware-Verified Live on `9WVDU18613005360`, 2026-12-27 — `215 MB/s` cold read / `167 MB/s` fsync write, `0` kernel/I/O/ZRAM errors, `selinux_hide` + `avc_spoof` `ret: 0` with `CONFIG_KALLSYMS_ALL=n`, `+289 mA` USB charge, `32.0°C`, Wi-Fi UP):** Stripped 16+ additional debug, server, and EMUI-only bloat flags (`CONFIG_SLUB_DEBUG`, `CONFIG_PM_DEBUG`, `CONFIG_PM_ADVANCED_DEBUG`, `CONFIG_PM_SLEEP_DEBUG`, `CONFIG_LIVEPATCH`, `CONFIG_KALLSYMS_ALL`, `CONFIG_TIMER_STATS`, `CONFIG_CMA_DEBUG`, `CONFIG_EXFAT_KERNEL_DEBUG`, `CONFIG_HISI_HWSPINLOCK_DEBUG`, `CONFIG_HISI_RPMB_TIME_DEBUG`, `CONFIG_SND_SOC_HICODEC_DEBUG`, `CONFIG_HUAWEI_SLEEPLOG`, `CONFIG_LOG_JANK`, `CONFIG_HUAWEI_STORAGE_ROFA`). Total kernel binary shrinkage vs baseline `#5`:
+  - `Image`: `38,559,752` -> `36,775,944` bytes (**`-1.70 MB`**)
+  - `Image.gz`: `14,085,478` -> `13,410,123` bytes (**`-660 KB`**)
+- **Vendor-Hardwired Debug Symbols (Must Keep `=y`):** Confirmed via linker verification that `CONFIG_FSA9685_DEBUG_FS=y`, `CONFIG_HISI_COUL_TEST=y`, `CONFIG_HISI_REGULATOR_DEBUG=y`, `CONFIG_HISI_SR_DEBUG=y`, and `CONFIG_HISI_SR_DEBUG_SLEEP=y` are unconditionally referenced by Huawei vendor C drivers (`switch_fsa9685.c`, `hisi_coul_drv.c`, `drivers/hisi/pm/pm.c`).
+- **Flash-Era C Prototype Audit:** Fixed 2 implicit-declaration/type-conflict bugs in `include/linux/susfs.h` and `drivers/kernelsu/feature/kernel_umount.c` (`susfs_run_try_umount_for_current_mnt_ns` and `susfs_try_umount_all`), verified 0 warnings without `-w`.
+- **Alternative Root Variant Tested:** Verified **SukiSU Nova v3.0.0** (`5a3ec4145059`, `com.sukisu.nova`, `Manual Hook`) booting cleanly on `9WVDU18613005360` atop the zero-blob tree (auto-detected all 3 modules: `hybrid_mount`, `rezygisk`, `magisk-tailscaled`; SusFS disabled). Mainline branch remains **KernelSU-Next v3.4.2 + SusFS v1.5.5**.
+
+---
+
 ## 📊 Summary of Hardware Lessons Learned
 
 1. **Kirin is not Qualcomm:** Never treat Kirin 659 like generic GKI or Snapdragon. Fastboot flashes to `kernel`, memory uses `pmalloc`, and PowerHAL demands `interactive`.

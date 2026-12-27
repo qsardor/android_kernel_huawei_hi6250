@@ -121,3 +121,5 @@ out/
 KernelSU-Next/
 !.github/
 !.github/**
+out_images/
+toolchain/

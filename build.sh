@@ -193,8 +193,11 @@ verify_invariants() {
     require_not_y "CONFIG_HUAWEI_KSTATE"
     require_not_y "CONFIG_HWLOG_KERNEL"
     require_y     "CONFIG_LOG_EXCEPTION"
-    # Invariant 6: Huawei prebuilt .S block blobs require DEBUG_SPINLOCK spinlock_t ABI
-    require_y     "CONFIG_DEBUG_SPINLOCK"
+    # Invariant 6: Zero closed-source .S block blobs -> DEBUG_SPINLOCK disabled + deadline I/O
+    require_not_y "CONFIG_HISI_BLK"
+    require_not_y "CONFIG_HISI_BLOCK_FREQUENCE_CONTROL"
+    require_not_y "CONFIG_DEBUG_SPINLOCK"
+    require_y     "CONFIG_DEFAULT_DEADLINE"
     # Invariant 7: Linux 4.9 lz4hc ZRAM backend fails decompression (err=-22)
     require_not_y "CONFIG_CRYPTO_LZ4HC"
 

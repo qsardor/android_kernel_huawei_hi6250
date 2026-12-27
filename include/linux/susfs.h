@@ -13,6 +13,8 @@
 #define SUSFS_VARIANT "NON-GKI"
 #else
 #define SUSFS_VARIANT "GKI"
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /*********/
@@ -36,6 +38,8 @@ struct st_susfs_sus_path_hlist {
 	char                             target_pathname[SUSFS_MAX_LEN_PATHNAME];
 	struct hlist_node                node;
 };
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /* sus_mount */
@@ -49,6 +53,8 @@ struct st_susfs_sus_mount_list {
 	struct list_head                        list;
 	struct st_susfs_sus_mount               info;
 };
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /* sus_kstat */
@@ -76,6 +82,8 @@ struct st_susfs_sus_kstat_hlist {
 	struct st_susfs_sus_kstat               info;
 	struct hlist_node                       node;
 };
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /* try_umount */
@@ -89,6 +97,8 @@ struct st_susfs_try_umount_list {
 	struct list_head                        list;
 	struct st_susfs_try_umount              info;
 };
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /* spoof_uname */
@@ -97,6 +107,8 @@ struct st_susfs_uname {
 	char        release[__NEW_UTS_LEN+1];
 	char        version[__NEW_UTS_LEN+1];
 };
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /* open_redirect */
@@ -113,6 +125,8 @@ struct st_susfs_open_redirect_hlist {
 	char                             redirected_pathname[SUSFS_MAX_LEN_PATHNAME];
 	struct hlist_node                node;
 };
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /* sus_su */
@@ -120,6 +134,8 @@ struct st_susfs_open_redirect_hlist {
 struct st_sus_su {
 	int         mode;
 };
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 
 /***********************/
@@ -129,16 +145,24 @@ struct st_sus_su {
 #ifdef CONFIG_KSU_SUSFS_SUS_PATH
 int susfs_add_sus_path(struct st_susfs_sus_path* __user user_info);
 int susfs_sus_ino_for_filldir64(unsigned long ino);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 /* sus_mount */
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 int susfs_add_sus_mount(struct st_susfs_sus_mount* __user user_info);
 #ifdef CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT
 int susfs_auto_add_sus_bind_mount(const char *pathname, struct path *path_target);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif // #ifdef CONFIG_KSU_SUSFS_AUTO_ADD_SUS_BIND_MOUNT
 #ifdef CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT
 void susfs_auto_add_sus_ksu_default_mount(const char __user *to_pathname);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif // #ifdef CONFIG_KSU_SUSFS_AUTO_ADD_SUS_KSU_DEFAULT_MOUNT
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif // #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 
 /* sus_kstat */
@@ -147,6 +171,8 @@ int susfs_add_sus_kstat(struct st_susfs_sus_kstat* __user user_info);
 int susfs_update_sus_kstat(struct st_susfs_sus_kstat* __user user_info);
 void susfs_sus_ino_for_generic_fillattr(unsigned long ino, struct kstat *stat);
 void susfs_sus_ino_for_show_map_vma(unsigned long ino, dev_t *out_dev, unsigned long *out_ino);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 /* try_umount */
 #ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
@@ -154,33 +180,49 @@ int susfs_add_try_umount(struct st_susfs_try_umount* __user user_info);
 void susfs_try_umount(uid_t target_uid);
 #ifdef CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT
 void susfs_auto_add_try_umount_for_bind_mount(struct path *path);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif // #ifdef CONFIG_KSU_SUSFS_AUTO_ADD_TRY_UMOUNT_FOR_BIND_MOUNT
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif // #ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
 /* spoof_uname */
 #ifdef CONFIG_KSU_SUSFS_SPOOF_UNAME
 int susfs_set_uname(struct st_susfs_uname* __user user_info);
 void susfs_spoof_uname(struct new_utsname* tmp);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 /* set_log */
 #ifdef CONFIG_KSU_SUSFS_ENABLE_LOG
 void susfs_set_log(bool enabled);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 /* spoof_cmdline_or_bootconfig */
 #ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
 int susfs_set_cmdline_or_bootconfig(char* __user user_fake_boot_config);
 int susfs_spoof_cmdline_or_bootconfig(struct seq_file *m);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 /* open_redirect */
 #ifdef CONFIG_KSU_SUSFS_OPEN_REDIRECT
 int susfs_add_open_redirect(struct st_susfs_open_redirect* __user user_info);
 struct filename* susfs_get_redirected_path(unsigned long ino);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 /* sus_su */
 #ifdef CONFIG_KSU_SUSFS_SUS_SU
 int susfs_get_sus_su_working_mode(void);
 int susfs_sus_su(struct st_sus_su* __user user_info);
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif
 /* susfs_init */
 void susfs_init(void);
 
+extern void susfs_run_try_umount_for_current_mnt_ns(void);
+extern void susfs_try_umount_all(uid_t uid);
 #endif

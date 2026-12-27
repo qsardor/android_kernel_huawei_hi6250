@@ -388,7 +388,7 @@ static void row_detach_queue(struct dm_row *row)
 
 static void row_fix_bio_cieinfo(struct bio *bio, const struct bio *base_bio)
 {
-#ifdef CONFIG_F2FS_FS_ENCRYPTION
+#if defined(CONFIG_F2FS_FS_ENCRYPTION) && defined(CONFIG_HISI_BLK)
 	unsigned int bvec_off;
 	sector_t sec_downrnd;
 
